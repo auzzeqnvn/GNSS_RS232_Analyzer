@@ -130,11 +130,35 @@ bool ConfigManager::loadConfig(const QString& filePath) {
         if (cnoScoringObj.contains("enabled")) m_settings.cnoScoring.enabled = cnoScoringObj.value("enabled").toBool(true);
         if (cnoScoringObj.contains("use_only_satellites_used_in_fix")) m_settings.cnoScoring.useOnlySatellitesUsedInFix = cnoScoringObj.value("use_only_satellites_used_in_fix").toBool(true);
         if (cnoScoringObj.contains("fallback_to_tracked_satellites_if_used_unknown")) m_settings.cnoScoring.fallbackToTrackedSatellitesIfUsedUnknown = cnoScoringObj.value("fallback_to_tracked_satellites_if_used_unknown").toBool(true);
+        if (cnoScoringObj.contains("weight_cno_score")) m_settings.cnoScoring.weightCnoScore = cnoScoringObj.value("weight_cno_score").toDouble(0.70);
+        if (cnoScoringObj.contains("weight_elevation_cno")) m_settings.cnoScoring.weightElevationCno = cnoScoringObj.value("weight_elevation_cno").toDouble(0.30);
         
         if (cnoScoringObj.contains("weights") && cnoScoringObj.value("weights").isObject()) {
             QJsonObject weightsObj = cnoScoringObj.value("weights").toObject();
             if (weightsObj.contains("core")) m_settings.cnoScoring.weightCore = weightsObj.value("core").toDouble(0.65);
             if (weightsObj.contains("availability")) m_settings.cnoScoring.weightAvailability = weightsObj.value("availability").toDouble(0.35);
+        }
+
+        if (cnoScoringObj.contains("elevation_bins_by_profile") && cnoScoringObj.value("elevation_bins_by_profile").isObject()) {
+            QJsonObject binsObj = cnoScoringObj.value("elevation_bins_by_profile").toObject();
+            for (auto it = binsObj.begin(); it != binsObj.end(); ++it) {
+                if (it.value().isArray()) {
+                    QJsonArray binsArray = it.value().toArray();
+                    QVector<ElevationBinConfig> profileBins;
+                    for (const auto& binVal : binsArray) {
+                        if (binVal.isObject()) {
+                            QJsonObject binObj = binVal.toObject();
+                            ElevationBinConfig bin;
+                            if (binObj.contains("min_deg")) bin.minDeg = binObj.value("min_deg").toDouble();
+                            if (binObj.contains("max_deg")) bin.maxDeg = binObj.value("max_deg").toDouble();
+                            if (binObj.contains("expected_cno")) bin.expectedCno = binObj.value("expected_cno").toDouble();
+                            if (binObj.contains("use_for_qc")) bin.useForQc = binObj.value("use_for_qc").toBool();
+                            profileBins.append(bin);
+                        }
+                    }
+                    m_settings.cnoScoring.elevationBinsByProfile[it.key()] = profileBins;
+                }
+            }
         }
 
         if (cnoScoringObj.contains("core") && cnoScoringObj.value("core").isObject()) {
@@ -362,11 +386,28 @@ bool ConfigManager::saveConfig(const QString& filePath) {
     cnoScoringObj.insert("enabled", m_settings.cnoScoring.enabled);
     cnoScoringObj.insert("use_only_satellites_used_in_fix", m_settings.cnoScoring.useOnlySatellitesUsedInFix);
     cnoScoringObj.insert("fallback_to_tracked_satellites_if_used_unknown", m_settings.cnoScoring.fallbackToTrackedSatellitesIfUsedUnknown);
+    cnoScoringObj.insert("weight_cno_score", m_settings.cnoScoring.weightCnoScore);
+    cnoScoringObj.insert("weight_elevation_cno", m_settings.cnoScoring.weightElevationCno);
     
     QJsonObject cnoWeights;
     cnoWeights.insert("core", m_settings.cnoScoring.weightCore);
     cnoWeights.insert("availability", m_settings.cnoScoring.weightAvailability);
     cnoScoringObj.insert("weights", cnoWeights);
+
+    QJsonObject binsByProfileObj;
+    for (auto it = m_settings.cnoScoring.elevationBinsByProfile.begin(); it != m_settings.cnoScoring.elevationBinsByProfile.end(); ++it) {
+        QJsonArray binArray;
+        for (const auto& bin : it.value()) {
+            QJsonObject binObj;
+            binObj.insert("min_deg", bin.minDeg);
+            binObj.insert("max_deg", bin.maxDeg);
+            binObj.insert("expected_cno", bin.expectedCno);
+            binObj.insert("use_for_qc", bin.useForQc);
+            binArray.append(binObj);
+        }
+        binsByProfileObj.insert(it.key(), binArray);
+    }
+    cnoScoringObj.insert("elevation_bins_by_profile", binsByProfileObj);
 
     QJsonObject coreObj;
     coreObj.insert("top_n", m_settings.cnoScoring.core.topN);

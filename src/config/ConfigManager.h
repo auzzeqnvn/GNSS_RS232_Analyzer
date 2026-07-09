@@ -99,15 +99,25 @@ struct CnoTemporalPenaltyConfig {
     double maxPenalty = 15.0;
 };
 
+struct ElevationBinConfig {
+    double minDeg = 0.0;
+    double maxDeg = 0.0;
+    double expectedCno = 0.0;
+    bool useForQc = false;
+};
+
 struct CnoScoringConfig {
     bool enabled = true;
     bool useOnlySatellitesUsedInFix = true;
     bool fallbackToTrackedSatellitesIfUsedUnknown = true;
     double weightCore = 0.65;
     double weightAvailability = 0.35;
+    double weightCnoScore = 0.70;
+    double weightElevationCno = 0.30;
     CnoCoreConfig core;
     CnoAvailabilityConfig availability;
     CnoTemporalPenaltyConfig temporalPenalty;
+    QMap<QString, QVector<ElevationBinConfig>> elevationBinsByProfile;
 
     CnoScoringConfig() {
         core.piecewisePoints = {
@@ -121,6 +131,21 @@ struct CnoScoringConfig {
         availability.nTargetValues["multi_gnss_field"] = 7;
         availability.nTargetValues["multi_gnss_open_sky_qc"] = 10;
         availability.nTargetValues["multi_gnss_strict_lab"] = 12;
+
+        elevationBinsByProfile["open_sky_qc"] = {
+            {0.0, 10.0, 25.0, false},
+            {10.0, 20.0, 30.0, false},
+            {20.0, 40.0, 36.0, true},
+            {40.0, 60.0, 41.0, true},
+            {60.0, 90.0, 45.0, true}
+        };
+        elevationBinsByProfile["field_vehicle"] = {
+            {0.0, 10.0, 20.0, false},
+            {10.0, 20.0, 25.0, false},
+            {20.0, 40.0, 31.0, true},
+            {40.0, 60.0, 36.0, true},
+            {60.0, 90.0, 40.0, true}
+        };
     }
 };
 

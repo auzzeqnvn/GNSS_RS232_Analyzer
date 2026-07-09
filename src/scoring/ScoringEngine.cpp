@@ -115,7 +115,8 @@ double ScoringEngine::calculateSignalScore() {
     }
 
     double elevationCnoScore = calculateElevationCnoScore();
-    double finalSignalScore = 0.70 * cnoScore + 0.30 * elevationCnoScore;
+    double finalSignalScore = (s.cnoScoring.weightCnoScore * cnoScore) + 
+                              (s.cnoScoring.weightElevationCno * elevationCnoScore);
 
     return std::max(10.0, std::min(100.0, finalSignalScore));
 }
@@ -264,24 +265,14 @@ double ScoringEngine::calculateElevationCnoScore() const {
     const auto& s = Config::ConfigManager::instance().settings();
     QString profileName = s.staticStability.profile;
 
-    struct BinConfig {
-        double minDeg;
-        double maxDeg;
-        double expectedCno;
-        bool useForQc;
-    };
-
-    QVector<BinConfig> bins;
-    if (profileName == "field_vehicle") {
-        bins = {
-            {0.0, 10.0, 20.0, false},
-            {10.0, 20.0, 25.0, false},
-            {20.0, 40.0, 31.0, true},
-            {40.0, 60.0, 36.0, true},
-            {60.0, 90.0, 40.0, true}
-        };
-    } else { // default open_sky_qc
-        bins = {
+    QVector<Config::ElevationBinConfig> profileBins;
+    if (s.cnoScoring.elevationBinsByProfile.contains(profileName)) {
+        profileBins = s.cnoScoring.elevationBinsByProfile.value(profileName);
+    } else if (s.cnoScoring.elevationBinsByProfile.contains("open_sky_qc")) {
+        profileBins = s.cnoScoring.elevationBinsByProfile.value("open_sky_qc");
+    } else {
+        // Fallback if config has no profiles
+        profileBins = {
             {0.0, 10.0, 25.0, false},
             {10.0, 20.0, 30.0, false},
             {20.0, 40.0, 36.0, true},
@@ -290,15 +281,15 @@ double ScoringEngine::calculateElevationCnoScore() const {
         };
     }
 
-    QVector<QVector<double>> binCnos(bins.size());
+    QVector<QVector<double>> binCnos(profileBins.size());
     const auto& history = Analysis::RealtimeAnalyzer::instance().snapshotHistory();
 
     for (const auto& snap : history) {
         for (const auto& sat : snap.satellites) {
             if (sat.cno > 0.0) {
                 double elev = sat.elevation;
-                for (int i = 0; i < bins.size(); ++i) {
-                    if (elev >= bins[i].minDeg && elev < bins[i].maxDeg) {
+                for (int i = 0; i < profileBins.size(); ++i) {
+                    if (elev >= profileBins[i].minDeg && elev < profileBins[i].maxDeg) {
                         binCnos[i].append(sat.cno);
                         break;
                     }
@@ -322,12 +313,12 @@ double ScoringEngine::calculateElevationCnoScore() const {
     double weightedSum = 0.0;
     double weightSum = 0.0;
 
-    for (int i = 0; i < bins.size(); ++i) {
-        if (!bins[i].useForQc) continue;
+    for (int i = 0; i < profileBins.size(); ++i) {
+        if (!profileBins[i].useForQc) continue;
         if (binCnos[i].size() < 2) continue;
 
         double medianCno = calculateMedian(binCnos[i]);
-        double residual = medianCno - bins[i].expectedCno;
+        double residual = medianCno - profileBins[i].expectedCno;
 
         double score = residualToScore(residual);
         double weight = binCnos[i].size();
