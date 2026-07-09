@@ -24,6 +24,7 @@ private:
     Model::ScoreResult::StabilityBreakdown calculateStabilityBreakdown() const;
     double calculateRfScore();
     double calculateSerialScore();
+    double calculateElevationCnoScore() const;
 };
 
 } // namespace GnssAnalyzer::Scoring

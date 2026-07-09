@@ -70,35 +70,54 @@ Model::ScoreResult ScoringEngine::calculateFinalScores() {
     return res;
 }
 
+static double interpolate(double val, double x0, double x1, double y0, double y1) {
+    if (x1 - x0 == 0.0) return y0;
+    return y0 + (val - x0) * (y1 - y0) / (x1 - x0);
+}
+
+static double residualToScore(double residual_db) {
+    if (residual_db >= 0.0) return 100.0;
+    if (residual_db >= -3.0) return interpolate(residual_db, -3.0, 0.0, 85.0, 100.0);
+    if (residual_db >= -6.0) return interpolate(residual_db, -6.0, -3.0, 60.0, 85.0);
+    if (residual_db >= -10.0) return interpolate(residual_db, -10.0, -6.0, 30.0, 60.0);
+    return std::max(0.0, 30.0 + residual_db * 3.0);
+}
+
 double ScoringEngine::calculateSignalScore() {
     auto& a = Analysis::RealtimeAnalyzer::instance();
     const auto& s = Config::ConfigManager::instance().settings();
 
+    double cnoScore = 100.0;
     if (s.cnoScoring.enabled) {
-        return a.averageCnoScore();
+        cnoScore = a.averageCnoScore();
+    } else {
+        double avgCno = a.averageCno();
+        double avgSvs = a.averageSvsUsed();
+
+        if (avgCno == 0.0) return 10.0;
+
+        double score = 100.0;
+
+        // C/N0 average penalties
+        double thEx = s.thresholds.cno.excellent;
+        double thGd = s.thresholds.cno.good;
+        double thFr = s.thresholds.cno.fair;
+
+        if (avgCno < thEx) score -= (thEx - avgCno) * 3.0;
+        if (avgCno < thGd) score -= (thGd - avgCno) * 4.0;
+        if (avgCno < thFr) score -= (thFr - avgCno) * 6.0;
+
+        // Satellites count penalty
+        if (avgSvs < 12) score -= (12 - avgSvs) * 2.0;
+        if (avgSvs < 8) score -= (8 - avgSvs) * 4.0;
+
+        cnoScore = std::max(10.0, std::min(100.0, score));
     }
 
-    double avgCno = a.averageCno();
-    double avgSvs = a.averageSvsUsed();
+    double elevationCnoScore = calculateElevationCnoScore();
+    double finalSignalScore = 0.70 * cnoScore + 0.30 * elevationCnoScore;
 
-    if (avgCno == 0.0) return 10.0;
-
-    double score = 100.0;
-
-    // C/N0 average penalties
-    double thEx = s.thresholds.cno.excellent;
-    double thGd = s.thresholds.cno.good;
-    double thFr = s.thresholds.cno.fair;
-
-    if (avgCno < thEx) score -= (thEx - avgCno) * 3.0;
-    if (avgCno < thGd) score -= (thGd - avgCno) * 4.0;
-    if (avgCno < thFr) score -= (thFr - avgCno) * 6.0;
-
-    // Satellites count penalty
-    if (avgSvs < 12) score -= (12 - avgSvs) * 2.0;
-    if (avgSvs < 8) score -= (8 - avgSvs) * 4.0;
-
-    return std::max(10.0, std::min(100.0, score));
+    return std::max(10.0, std::min(100.0, finalSignalScore));
 }
 
 double ScoringEngine::calculateAccuracyScore() {
@@ -239,6 +258,89 @@ double ScoringEngine::calculateSerialScore() {
     if (stats.overrunErrorCount > 0) score -= 5.0;
 
     return std::max(10.0, std::min(100.0, score));
+}
+
+double ScoringEngine::calculateElevationCnoScore() const {
+    const auto& s = Config::ConfigManager::instance().settings();
+    QString profileName = s.staticStability.profile;
+
+    struct BinConfig {
+        double minDeg;
+        double maxDeg;
+        double expectedCno;
+        bool useForQc;
+    };
+
+    QVector<BinConfig> bins;
+    if (profileName == "field_vehicle") {
+        bins = {
+            {0.0, 10.0, 20.0, false},
+            {10.0, 20.0, 25.0, false},
+            {20.0, 40.0, 31.0, true},
+            {40.0, 60.0, 36.0, true},
+            {60.0, 90.0, 40.0, true}
+        };
+    } else { // default open_sky_qc
+        bins = {
+            {0.0, 10.0, 25.0, false},
+            {10.0, 20.0, 30.0, false},
+            {20.0, 40.0, 36.0, true},
+            {40.0, 60.0, 41.0, true},
+            {60.0, 90.0, 45.0, true}
+        };
+    }
+
+    QVector<QVector<double>> binCnos(bins.size());
+    const auto& history = Analysis::RealtimeAnalyzer::instance().snapshotHistory();
+
+    for (const auto& snap : history) {
+        for (const auto& sat : snap.satellites) {
+            if (sat.cno > 0.0) {
+                double elev = sat.elevation;
+                for (int i = 0; i < bins.size(); ++i) {
+                    if (elev >= bins[i].minDeg && elev < bins[i].maxDeg) {
+                        binCnos[i].append(sat.cno);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    auto calculateMedian = [](QVector<double>& values) -> double {
+        if (values.isEmpty()) return 0.0;
+        QVector<double> sorted = values;
+        std::sort(sorted.begin(), sorted.end());
+        int size = sorted.size();
+        if (size % 2 == 1) {
+            return sorted[size / 2];
+        } else {
+            return (sorted[size / 2 - 1] + sorted[size / 2]) / 2.0;
+        }
+    };
+
+    double weightedSum = 0.0;
+    double weightSum = 0.0;
+
+    for (int i = 0; i < bins.size(); ++i) {
+        if (!bins[i].useForQc) continue;
+        if (binCnos[i].size() < 2) continue;
+
+        double medianCno = calculateMedian(binCnos[i]);
+        double residual = medianCno - bins[i].expectedCno;
+
+        double score = residualToScore(residual);
+        double weight = binCnos[i].size();
+
+        weightedSum += score * weight;
+        weightSum += weight;
+    }
+
+    if (weightSum <= 0.0) {
+        return 100.0;
+    }
+
+    return weightedSum / weightSum;
 }
 
 } // namespace GnssAnalyzer::Scoring

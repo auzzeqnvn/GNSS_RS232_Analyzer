@@ -29,7 +29,33 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
     QStringList evidenceLines;
     QStringList possibleCauseLines;
 
-    if (scores.stability < 75.0) {
+    if (scores.fix < 100.0) {
+        evidenceLines << tm.translate("diag_ev_fix_score").arg(scores.fix, 0, 'f', 0);
+        
+        const auto& s = Config::ConfigManager::instance().settings();
+        double fix3dRatio = a.fix3dRatio();
+        if (fix3dRatio < 1.0) {
+            double ratioPenalty = (1.0 - fix3dRatio) * 100.0;
+            evidenceLines << tm.translate("diag_ev_fix_ratio_penalty")
+                                 .arg(fix3dRatio * 100.0, 0, 'f', 0)
+                                 .arg(ratioPenalty, 0, 'f', 1);
+        }
+        if (a.fixLossCount() > 0) {
+            double lossPenalty = a.fixLossCount() * s.fixScoring.fixLossPenalty;
+            evidenceLines << tm.translate("diag_ev_fix_loss_penalty")
+                                 .arg(a.fixLossCount())
+                                 .arg(lossPenalty, 0, 'f', 1);
+            
+            double outagePenalty = a.longestOutageSeconds() * s.fixScoring.outagePenaltyPerSecond;
+            if (outagePenalty > 0.0) {
+                evidenceLines << tm.translate("diag_ev_fix_outage_penalty")
+                                     .arg(a.longestOutageSeconds())
+                                     .arg(outagePenalty, 0, 'f', 1);
+            }
+        }
+    }
+
+    if (scores.stability < 100.0) {
         evidenceLines << tm.translate("diag_ev_static_score")
                             .arg(scores.stability, 0, 'f', 0)
                             .arg(stability.profileName);
@@ -39,8 +65,8 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
                                  .arg(Config::ConfigManager::instance().settings().staticStability.profiles
                                           .value(stability.profileName, Config::StaticStabilityProfile())
                                           .cep95.idealM,
-                                      0, 'f', 1)
-                                 .arg(stability.cep95Penalty, 0, 'f', 2);
+                                       0, 'f', 1)
+                                  .arg(stability.cep95Penalty, 0, 'f', 2);
         }
         if (stability.avgStaticSpeedPenalty > 0.0) {
             evidenceLines << tm.translate("diag_ev_avg_speed_penalty")
@@ -48,8 +74,8 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
                                  .arg(Config::ConfigManager::instance().settings().staticStability.profiles
                                           .value(stability.profileName, Config::StaticStabilityProfile())
                                           .staticSpeed.warningKmh,
-                                      0, 'f', 3)
-                                 .arg(stability.avgStaticSpeedPenalty, 0, 'f', 2);
+                                       0, 'f', 3)
+                                  .arg(stability.avgStaticSpeedPenalty, 0, 'f', 2);
         }
         if (stability.maxStaticSpeedPenalty > 0.0) {
             evidenceLines << tm.translate("diag_ev_max_speed_penalty")
@@ -57,8 +83,8 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
                                  .arg(Config::ConfigManager::instance().settings().staticStability.profiles
                                           .value(stability.profileName, Config::StaticStabilityProfile())
                                           .staticSpeed.poorKmh,
-                                      0, 'f', 3)
-                                 .arg(stability.maxStaticSpeedPenalty, 0, 'f', 2);
+                                       0, 'f', 3)
+                                  .arg(stability.maxStaticSpeedPenalty, 0, 'f', 2);
         }
         if (stability.cep95Penalty <= 0.0 && stability.avgStaticSpeedPenalty <= 0.0 &&
             stability.maxStaticSpeedPenalty <= 0.0) {
@@ -74,6 +100,9 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
             .arg(scores.serial, 0, 'f', 0)
             .arg(stats.invalidChecksumCount)
             .arg(stats.parserErrorCount);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
         diag.action = tm.translate("diag_action_serial");
     } 
     // 2. Check RF Interference
@@ -83,6 +112,9 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
         diag.evidence = tm.translate("diag_evidence_rf")
             .arg(a.rfWarningCount() + a.rfCriticalCount())
             .arg(avgCno, 0, 'f', 1);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
         diag.action = tm.translate("diag_action_rf");
     }
     // 3. Antenna faults
@@ -92,6 +124,9 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
         diag.confidence = "98%";
         diag.evidence = tm.translate("diag_evidence_antenna")
             .arg(avgUsedSvs, 0, 'f', 1);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
         diag.action = tm.translate("diag_action_antenna");
     }
     // 4. Obstructed Sky / Weak signal
@@ -102,6 +137,9 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
             .arg(avgCno, 0, 'f', 1)
             .arg(avgUsedSvs, 0, 'f', 1)
             .arg(scores.fix, 0, 'f', 0);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
         diag.action = tm.translate("diag_action_obstructed");
     }
     // 5. Multipath
@@ -150,11 +188,15 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
         diag.evidence = evidenceLines.join("\n");
         diag.action = tm.translate("diag_action_static_low");
     }
-    // 6. Good passed unit
+    // 7. Good passed unit
     else {
         diag.cause = tm.translate("diag_cause_none");
         diag.confidence = "100%";
-        diag.evidence = tm.translate("diag_evidence_none");
+        if (evidenceLines.isEmpty()) {
+            diag.evidence = tm.translate("diag_evidence_none");
+        } else {
+            diag.evidence = evidenceLines.join("\n");
+        }
         diag.action = tm.translate("diag_action_none");
     }
 

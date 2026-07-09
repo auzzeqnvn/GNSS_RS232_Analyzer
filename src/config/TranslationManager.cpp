@@ -260,6 +260,10 @@ void TranslationManager::initTranslations() {
     en["diag_ev_cep95_penalty"] = "CEP95 = %1 m exceeds the ideal threshold %2 m, penalty %3 points.";
     en["diag_ev_avg_speed_penalty"] = "Average static speed = %1 km/h exceeds threshold %2 km/h, penalty %3 points.";
     en["diag_ev_max_speed_penalty"] = "Peak static speed = %1 km/h exceeds threshold %2 km/h, penalty %3 points.";
+    en["diag_ev_fix_score"] = "Fix Stability Score = %1/100.";
+    en["diag_ev_fix_ratio_penalty"] = "3D Fix Ratio is %1% (not 100%), penalty %2 points.";
+    en["diag_ev_fix_loss_penalty"] = "Fix loss occurred %1 times, penalty %2 points.";
+    en["diag_ev_fix_outage_penalty"] = "Longest fix outage lasted %1 seconds, penalty %2 points.";
     en["diag_possible_weak_signal"] = "Possible cause: weak GNSS signal (avg C/N0 = %1, good satellites = %2).";
     en["diag_possible_multipath"] = "Possible cause: multipath/reflection (C/N0 remains usable while static position jitter is high).";
     en["diag_possible_geometry"] = "Possible cause: poor satellite geometry (HDOP = %1).";
@@ -500,6 +504,10 @@ void TranslationManager::initTranslations() {
     vi["diag_ev_cep95_penalty"] = "CEP95 = %1 m vượt ngưỡng lý tưởng %2 m, bị trừ %3 điểm.";
     vi["diag_ev_avg_speed_penalty"] = "Tốc độ tĩnh trung bình = %1 km/h vượt ngưỡng %2 km/h, bị trừ %3 điểm.";
     vi["diag_ev_max_speed_penalty"] = "Tốc độ tĩnh cực đại = %1 km/h vượt ngưỡng %2 km/h, bị trừ %3 điểm.";
+    vi["diag_ev_fix_score"] = "Điểm độ ổn định Fix = %1/100.";
+    vi["diag_ev_fix_ratio_penalty"] = "Tỷ lệ 3D Fix đạt %1% (không đạt 100%), bị trừ %2 điểm.";
+    vi["diag_ev_fix_loss_penalty"] = "Mất Fix xảy ra %1 lần, bị trừ %2 điểm.";
+    vi["diag_ev_fix_outage_penalty"] = "Thời gian mất Fix lâu nhất là %1 giây, bị trừ %2 điểm.";
     vi["diag_possible_weak_signal"] = "Nguyên nhân có thể: tín hiệu GNSS yếu (C/N0 trung bình = %1, số vệ tinh tốt = %2).";
     vi["diag_possible_multipath"] = "Nguyên nhân có thể: phản xạ đa đường (C/N0 vẫn dùng được nhưng vị trí tĩnh dao động lớn).";
     vi["diag_possible_geometry"] = "Nguyên nhân có thể: hình học vệ tinh kém (HDOP = %1).";
