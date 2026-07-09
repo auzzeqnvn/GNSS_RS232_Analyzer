@@ -19,8 +19,6 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
     auto stats = Protocol::ProtocolDispatcher::instance().currentSnapshot().serial;
 
     double avgCno = a.averageCno();
-    double avgUsedSvs = a.averageSvsUsed();
-    double cep95 = a.calculateCEP95();
     const auto& cnoBreakdown = a.averageCnoScoreResult();
     const auto& stability = scores.stabilityBreakdown;
 
@@ -28,6 +26,48 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
     const auto& tm = TranslationManager::instance();
     QStringList evidenceLines;
     QStringList possibleCauseLines;
+
+    // --- Satellite Strength & Elevation Analysis ---
+    int highElevCount = 0;  // > 30 deg
+    int midElevCount = 0;   // 15 - 30 deg
+    int lowElevCount = 0;   // < 15 deg
+    double totalCnoSum = 0.0;
+    int cnoCount = 0;
+
+    auto lastSnap = Protocol::ProtocolDispatcher::instance().currentSnapshot();
+    for (const auto& sat : lastSnap.satellites) {
+        if (sat.cno > 0.0) {
+            totalCnoSum += sat.cno;
+            cnoCount++;
+            if (sat.elevation > 30.0) {
+                highElevCount++;
+            } else if (sat.elevation >= 15.0) {
+                midElevCount++;
+            } else {
+                lowElevCount++;
+            }
+        }
+    }
+    
+    if (cnoCount > 0) {
+        double currentAvgCno = totalCnoSum / cnoCount;
+        QString cnoStatus = tm.translate("cno_status_normal");
+        if (currentAvgCno >= 38.0) {
+            cnoStatus = tm.translate("cno_status_strong");
+        } else if (currentAvgCno < 28.0) {
+            cnoStatus = tm.translate("cno_status_weak");
+        }
+        
+        evidenceLines << tm.translate("diag_sat_cno_summary").arg(currentAvgCno, 0, 'f', 1).arg(cnoStatus);
+        evidenceLines << tm.translate("diag_sat_elev_summary").arg(highElevCount).arg(midElevCount).arg(lowElevCount);
+        
+        // Elev warning if low-elevation satellites dominate
+        int totalElev = highElevCount + midElevCount + lowElevCount;
+        if (totalElev > 0 && (double)lowElevCount / totalElev >= 0.5) {
+            evidenceLines << tm.translate("diag_sat_elev_warn").arg(lowElevCount);
+        }
+        evidenceLines << "----------------------------------------";
+    }
 
     if (scores.fix < 100.0) {
         evidenceLines << tm.translate("diag_ev_fix_score").arg(scores.fix, 0, 'f', 0);
@@ -92,103 +132,121 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
         }
     }
 
-    // 1. Check Serial link quality failures
+    // --- Compute Median C/N0 for satellites at elevation >= 60 deg ---
+    QVector<double> highElevCnos;
+    for (const auto& snap : a.snapshotHistory()) {
+        for (const auto& sat : snap.satellites) {
+            if (sat.cno > 0.0 && sat.elevation >= 60.0) {
+                highElevCnos.append(sat.cno);
+            }
+        }
+    }
+    auto calculateMedian = [](QVector<double>& values) -> double {
+        if (values.isEmpty()) return 0.0;
+        QVector<double> sorted = values;
+        std::sort(sorted.begin(), sorted.end());
+        int size = sorted.size();
+        if (size % 2 == 1) {
+            return sorted[size / 2];
+        } else {
+            return (sorted[size / 2 - 1] + sorted[size / 2]) / 2.0;
+        }
+    };
+    double medianHighElevCno = calculateMedian(highElevCnos);
+
+    // --- Sequentially evaluate Diagnostic Rules ---
+
+    // 1. DATA_QUALITY_INVALID
     if (scores.serial < 80.0) {
-        diag.cause = tm.translate("diag_cause_serial");
+        diag.cause = tm.translate("diag_cause_data_quality_invalid");
         diag.confidence = QString::number(qMin(100.0, 90.0 + (80.0 - scores.serial))) + "%";
-        diag.evidence = tm.translate("diag_evidence_serial")
-            .arg(scores.serial, 0, 'f', 0)
-            .arg(stats.invalidChecksumCount)
-            .arg(stats.parserErrorCount);
+        diag.evidence = tm.translate("diag_evidence_data_quality_invalid")
+                            .arg(scores.serial, 0, 'f', 0)
+                            .arg(stats.invalidChecksumCount)
+                            .arg(stats.parserErrorCount);
         if (!evidenceLines.isEmpty()) {
             diag.evidence += "\n" + evidenceLines.join("\n");
         }
-        diag.action = tm.translate("diag_action_serial");
-    } 
-    // 2. Check RF Interference
-    else if (scores.rf < 70.0) {
-        diag.cause = tm.translate("diag_cause_rf");
+        diag.action = tm.translate("diag_action_data_quality_invalid");
+    }
+    // 2. RF_INTERFERENCE_OR_JAMMING
+    else if (scores.rf < 70.0 || a.rfWarningCount() > 0 || a.rfCriticalCount() > 0) {
+        diag.cause = tm.translate("diag_cause_rf_interference");
         diag.confidence = "95%";
-        diag.evidence = tm.translate("diag_evidence_rf")
-            .arg(a.rfWarningCount() + a.rfCriticalCount())
-            .arg(avgCno, 0, 'f', 1);
+        diag.evidence = tm.translate("diag_evidence_rf_interference")
+                            .arg(a.rfWarningCount())
+                            .arg(a.rfCriticalCount());
         if (!evidenceLines.isEmpty()) {
             diag.evidence += "\n" + evidenceLines.join("\n");
         }
-        diag.action = tm.translate("diag_action_rf");
+        diag.action = tm.translate("diag_action_rf_interference");
     }
-    // 3. Antenna faults
-    else if (a.antennaOpenCount() > 0 || a.antennaShortCount() > 0) {
-        QString fault = a.antennaShortCount() > 0 ? "SHORT" : "OPEN";
-        diag.cause = tm.translate("diag_cause_antenna").arg(fault);
-        diag.confidence = "98%";
-        diag.evidence = tm.translate("diag_evidence_antenna")
-            .arg(avgUsedSvs, 0, 'f', 1);
+    // 3. HIGH_ELEVATION_SIGNAL_WEAK
+    else if (highElevCnos.size() >= 2 && medianHighElevCno < 40.0) {
+        diag.cause = tm.translate("diag_cause_high_elevation_weak");
+        diag.confidence = "90%";
+        diag.evidence = tm.translate("diag_evidence_high_elevation_weak").arg(medianHighElevCno, 0, 'f', 1);
         if (!evidenceLines.isEmpty()) {
             diag.evidence += "\n" + evidenceLines.join("\n");
         }
-        diag.action = tm.translate("diag_action_antenna");
+        diag.action = tm.translate("diag_action_high_elevation_weak");
     }
-    // 4. Obstructed Sky / Weak signal
-    else if (avgCno < 33.0 && scores.fix < 90.0) {
-        diag.cause = tm.translate("diag_cause_obstructed");
-        diag.confidence = "88%";
-        diag.evidence = tm.translate("diag_evidence_obstructed")
-            .arg(avgCno, 0, 'f', 1)
-            .arg(avgUsedSvs, 0, 'f', 1)
-            .arg(scores.fix, 0, 'f', 0);
-        if (!evidenceLines.isEmpty()) {
-            diag.evidence += "\n" + evidenceLines.join("\n");
-        }
-        diag.action = tm.translate("diag_action_obstructed");
-    }
-    // 5. Multipath
-    else if (scores.stability < 80.0 && avgCno >= 33.0) {
-        diag.cause = tm.translate("diag_cause_multipath");
-        diag.confidence = "75%";
-        evidenceLines.prepend(tm.translate("diag_evidence_multipath")
-            .arg(avgCno, 0, 'f', 1)
-            .arg(cep95, 0, 'f', 2)
-            .arg(scores.stability, 0, 'f', 0));
-        diag.evidence = evidenceLines.join("\n");
-        diag.action = tm.translate("diag_action_multipath");
-    }
-    // 6. Static stability low but root cause still unclear
-    else if (scores.stability < 75.0) {
-        diag.cause = tm.translate("diag_cause_static_low");
-
-        if (avgCno < 33.0 || scores.signal < 70.0 || cnoBreakdown.good_satellite_count < 4) {
-            possibleCauseLines << tm.translate("diag_possible_weak_signal")
-                                     .arg(avgCno, 0, 'f', 1)
-                                     .arg(cnoBreakdown.good_satellite_count);
-        }
-        if (avgCno >= 33.0 && a.averageHdop() <= 2.5) {
-            possibleCauseLines << tm.translate("diag_possible_multipath");
-        }
-        if (a.averageHdop() > 2.5) {
-            possibleCauseLines << tm.translate("diag_possible_geometry")
-                                     .arg(a.averageHdop(), 0, 'f', 2);
-        }
-        if (stability.avgStaticSpeedKmh > 0.0 || stability.maxStaticSpeedKmh > 0.0) {
-            possibleCauseLines << tm.translate("diag_possible_motion_or_jitter")
-                                     .arg(stability.avgStaticSpeedKmh, 0, 'f', 3)
-                                     .arg(stability.maxStaticSpeedKmh, 0, 'f', 3);
-        }
-        if (a.rfWarningCount() > 0 || a.rfCriticalCount() > 0) {
-            possibleCauseLines << tm.translate("diag_possible_rf")
-                                     .arg(a.rfWarningCount())
-                                     .arg(a.rfCriticalCount());
-        }
-        if (possibleCauseLines.isEmpty()) {
-            possibleCauseLines << tm.translate("diag_possible_unknown");
-        }
-
-        evidenceLines << possibleCauseLines;
+    // 4. HIGH_ELEVATION_BELOW_QC_EXPECTATION
+    else if (highElevCnos.size() >= 2 && medianHighElevCno < 45.0) {
+        diag.cause = tm.translate("diag_cause_high_elevation_below_qc");
         diag.confidence = "85%";
-        diag.evidence = evidenceLines.join("\n");
-        diag.action = tm.translate("diag_action_static_low");
+        diag.evidence = tm.translate("diag_evidence_high_elevation_below_qc").arg(medianHighElevCno, 0, 'f', 1);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
+        diag.action = tm.translate("diag_action_high_elevation_below_qc");
     }
-    // 7. Good passed unit
+    // 5. WEAK_GNSS_SIGNAL / SYSTEM_RF_PATH_WEAK
+    else if (avgCno < 33.0 && scores.signal < 70.0) {
+        diag.cause = tm.translate("diag_cause_system_rf_path_weak");
+        diag.confidence = "88%";
+        diag.evidence = tm.translate("diag_evidence_system_rf_path_weak")
+                            .arg(avgCno, 0, 'f', 1);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
+        diag.action = tm.translate("diag_action_system_rf_path_weak");
+    }
+    // 6. LOW_ELEVATION_MULTIPATH_OR_NLOS
+    else if (scores.stability < 75.0 && highElevCnos.size() >= 2 && medianHighElevCno >= 40.0) {
+        diag.cause = tm.translate("diag_cause_low_elevation_multipath");
+        diag.confidence = "80%";
+        diag.evidence = tm.translate("diag_evidence_low_elevation_multipath")
+                            .arg(medianHighElevCno, 0, 'f', 1)
+                            .arg(stability.cep95M, 0, 'f', 2);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
+        diag.action = tm.translate("diag_action_low_elevation_multipath");
+    }
+    // 7. POOR_SATELLITE_GEOMETRY
+    else if (scores.accuracy < 70.0 && a.averageHdop() > 2.5) {
+        diag.cause = tm.translate("diag_cause_poor_geometry");
+        diag.confidence = "75%";
+        diag.evidence = tm.translate("diag_evidence_poor_geometry").arg(a.averageHdop(), 0, 'f', 2);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
+        diag.action = tm.translate("diag_action_poor_geometry");
+    }
+    // 8. STATIC_STABILITY_LOW_UNKNOWN_CAUSE
+    else if (scores.stability < 75.0) {
+        diag.cause = tm.translate("diag_cause_unknown_stability");
+        diag.confidence = "70%";
+        diag.evidence = tm.translate("diag_evidence_unknown_stability")
+                            .arg(scores.stability, 0, 'f', 0)
+                            .arg(stability.cep95M, 0, 'f', 2);
+        if (!evidenceLines.isEmpty()) {
+            diag.evidence += "\n" + evidenceLines.join("\n");
+        }
+        diag.action = tm.translate("diag_action_unknown_stability");
+    }
+    // 9. Good passed unit
     else {
         diag.cause = tm.translate("diag_cause_none");
         diag.confidence = "100%";

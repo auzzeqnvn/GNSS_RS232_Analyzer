@@ -48,11 +48,14 @@ CnoScoreResult CnoScoreCalculator::calculate(
         return a.cno > b.cno;
     });
 
+    double offset = Config::ConfigManager::instance().settings().activeWeatherAttenuationDb;
+    if (offset < 0.0) offset = 0.0;
+
     // 2. Calculate Core Score
-    res.score_core = calculateCoreScore(sortedSats, config.core, res.avg_top4_cno, res.top_core_satellites);
+    res.score_core = calculateCoreScore(sortedSats, config.core, res.avg_top4_cno, res.top_core_satellites, offset);
 
     // 3. Calculate Availability Score
-    res.score_availability = calculateAvailabilityScore(candidates, config.availability, res.good_satellite_count);
+    res.score_availability = calculateAvailabilityScore(candidates, config.availability, res.good_satellite_count, offset);
 
     // 4. Calculate Temporal Penalty
     res.penalty_temporal = calculateTemporalPenalty(
@@ -60,7 +63,8 @@ CnoScoreResult CnoScoreCalculator::calculate(
         config.temporalPenalty,
         history,
         res.weak_persistent_satellite_count,
-        res.weak_penalized_satellites
+        res.weak_penalized_satellites,
+        offset
     );
 
     // 5. Calculate Final Combined C/N0 Score
@@ -76,7 +80,8 @@ double CnoScoreCalculator::calculateCoreScore(
     const QVector<Model::SatelliteInfo>& sortedSats,
     const Config::CnoCoreConfig& config,
     double& avgTop4Cno,
-    QVector<int>& topCoreSats
+    QVector<int>& topCoreSats,
+    double offset
 ) {
     if (sortedSats.isEmpty()) {
         avgTop4Cno = 0.0;
@@ -91,17 +96,18 @@ double CnoScoreCalculator::calculateCoreScore(
     }
 
     avgTop4Cno = take > 0 ? (sumCore / take) : 0.0;
-    return piecewiseInterpolate(avgTop4Cno, config.piecewisePoints);
+    return piecewiseInterpolate(avgTop4Cno + offset, config.piecewisePoints);
 }
 
 double CnoScoreCalculator::calculateAvailabilityScore(
     const QVector<Model::SatelliteInfo>& usedSats,
     const Config::CnoAvailabilityConfig& config,
-    int& goodSatCount
+    int& goodSatCount,
+    double offset
 ) {
     goodSatCount = 0;
     for (const auto& sat : usedSats) {
-        if (sat.cno >= config.usableCnoThreshold) {
+        if (sat.cno + offset >= config.usableCnoThreshold) {
             goodSatCount++;
         }
     }
@@ -124,7 +130,8 @@ double CnoScoreCalculator::calculateTemporalPenalty(
     const Config::CnoTemporalPenaltyConfig& config,
     const QList<Model::GnssSnapshot>& history,
     int& weakPersistentCount,
-    QVector<int>& penalizedSats
+    QVector<int>& penalizedSats,
+    double offset
 ) {
     weakPersistentCount = 0;
     penalizedSats.clear();
@@ -133,7 +140,7 @@ double CnoScoreCalculator::calculateTemporalPenalty(
 
     for (const auto& sat : usedSats) {
         // Only inspect satellites that are currently weak
-        if (sat.cno >= config.badCnoThreshold) {
+        if (sat.cno + offset >= config.badCnoThreshold) {
             continue;
         }
 
@@ -143,15 +150,19 @@ double CnoScoreCalculator::calculateTemporalPenalty(
         int consecutiveBadCount = 1; // Including current epoch
         for (int i = history.size() - 1; i >= 0; --i) {
             const auto& histSnap = history[i];
-            if (histSnap.satellites.contains(svId)) {
-                if (histSnap.satellites[svId].cno < config.badCnoThreshold) {
-                    consecutiveBadCount++;
-                } else {
+            bool found = false;
+            for (const auto& hsat : histSnap.satellites) {
+                if (hsat.svId == svId && hsat.cno > 0.0) {
+                    if (hsat.cno + offset < config.badCnoThreshold) {
+                        consecutiveBadCount++;
+                    } else {
+                        break; // Break loop if not weak
+                    }
+                    found = true;
                     break;
                 }
-            } else {
-                break; // Not tracked/used in this epoch, break consecutive sequence
             }
+            if (!found) break; // Not tracked/used in this epoch, break consecutive sequence
         }
         bool isConsecutiveFailure = (consecutiveBadCount >= config.minConsecutiveEpochs);
 
@@ -159,7 +170,7 @@ double CnoScoreCalculator::calculateTemporalPenalty(
         int totalBadCount = 1; // Including current
         for (const auto& histSnap : history) {
             if (histSnap.satellites.contains(svId)) {
-                if (histSnap.satellites[svId].cno < config.badCnoThreshold) {
+                if (histSnap.satellites[svId].cno + offset < config.badCnoThreshold) {
                     totalBadCount++;
                 }
             }

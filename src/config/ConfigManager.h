@@ -166,6 +166,12 @@ struct StaticStabilitySpeedConfig {
     double maxPenaltyPerKmhAfterWarning = 10.0;
 };
 
+struct WeatherAttenuationConfig {
+    double goodDb = 0.0;
+    double cloudyDb = 1.5;
+    double rainDb = 3.0;
+};
+
 struct StaticStabilityProfile {
     StaticStabilityCep95Config cep95;
     StaticStabilitySpeedConfig staticSpeed;
@@ -211,6 +217,8 @@ struct AppSettings {
     QString language = "EN";
     CnoScoringConfig cnoScoring;
     StaticStabilityConfig staticStability;
+    WeatherAttenuationConfig weatherAttenuation;
+    double activeWeatherAttenuationDb = -1.0; // -1.0 means unselected
 };
 
 class ConfigManager {

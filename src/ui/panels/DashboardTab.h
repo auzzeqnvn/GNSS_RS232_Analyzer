@@ -11,6 +11,8 @@
 #include <QTableWidget>
 #include <QHash>
 #include "model/GnssSnapshot.h"
+#include "ui/widgets/SkyplotWidget.h"
+#include <QTabWidget>
 
 namespace GnssAnalyzer::Ui {
 
@@ -54,6 +56,7 @@ private:
     QComboBox* m_baudCombo = nullptr;
     QComboBox* m_profileCombo = nullptr;
     QComboBox* m_durationCombo = nullptr;
+    QComboBox* m_weatherCombo = nullptr;
     QCheckBox* m_staticCheck = nullptr;
     QPushButton* m_btnConnect = nullptr;
     QPushButton* m_btnStart = nullptr;
@@ -88,8 +91,11 @@ private:
 
     // Raw Console & Chart
     QPlainTextEdit* m_terminal = nullptr;
+    QTabWidget* m_visualTabs = nullptr;
     SatelliteSignalChart* m_signalChart = nullptr;
     QTableWidget* m_satelliteTable = nullptr;
+    SkyplotWidget* m_skyplot = nullptr;
+    QTableWidget* m_elevationTable = nullptr;
 
     // Group Boxes
     QGroupBox* m_connBox = nullptr;
@@ -104,6 +110,7 @@ private:
     QLabel* m_lblBaudrateTag = nullptr;
     QLabel* m_lblProfileTag = nullptr;
     QLabel* m_lblDurationTag = nullptr;
+    QLabel* m_lblWeatherTag = nullptr;
 
     QLabel* m_lblImeiTag = nullptr;
     QLabel* m_lblDeviceTypeTag = nullptr;
@@ -132,6 +139,7 @@ private:
     void refreshPorts();
     void updateControlsState();
     void updateSatelliteTable(const QMap<int, Model::SatelliteInfo>& satellites);
+    void updateElevationTable(const QMap<int, Model::SatelliteInfo>& satellites);
     QString satelliteKey(const Model::SatelliteInfo& sat) const;
     QString satelliteSystemLabel(Model::GnssSystem system) const;
     QTableWidgetItem* ensureSatelliteItem(int row, int column);

@@ -297,6 +297,16 @@ bool ConfigManager::loadConfig(const QString& filePath) {
         }
     }
 
+    if (root.contains("weather_attenuation") && root.value("weather_attenuation").isObject()) {
+        QJsonObject weatherObj = root.value("weather_attenuation").toObject();
+        if (weatherObj.contains("good_db")) m_settings.weatherAttenuation.goodDb = weatherObj.value("good_db").toDouble(0.0);
+        if (weatherObj.contains("cloudy_db")) m_settings.weatherAttenuation.cloudyDb = weatherObj.value("cloudy_db").toDouble(1.5);
+        if (weatherObj.contains("rain_db")) m_settings.weatherAttenuation.rainDb = weatherObj.value("rain_db").toDouble(3.0);
+    }
+    
+    // Always force unselected on load
+    m_settings.activeWeatherAttenuationDb = -1.0;
+
     return true;
 }
 
@@ -450,6 +460,12 @@ bool ConfigManager::saveConfig(const QString& filePath) {
     }
     staticStabilityObj.insert("profiles", stabilityProfilesObj);
     root.insert("static_stability", staticStabilityObj);
+
+    QJsonObject weatherObj;
+    weatherObj.insert("good_db", m_settings.weatherAttenuation.goodDb);
+    weatherObj.insert("cloudy_db", m_settings.weatherAttenuation.cloudyDb);
+    weatherObj.insert("rain_db", m_settings.weatherAttenuation.rainDb);
+    root.insert("weather_attenuation", weatherObj);
 
     QJsonDocument doc(root);
     file.write(doc.toJson(QJsonDocument::Indented));

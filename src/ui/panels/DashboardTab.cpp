@@ -13,6 +13,7 @@
 #include <QSignalBlocker>
 #include <QScrollBar>
 #include <QSet>
+#include <QMessageBox>
 #include <algorithm>
 
 namespace GnssAnalyzer::Ui {
@@ -142,6 +143,13 @@ void DashboardTab::setupUI() {
 
     m_profileCombo = new QComboBox(this);
     m_durationCombo = new QComboBox(this);
+    m_weatherCombo = new QComboBox(this);
+    
+    const auto& s = Config::ConfigManager::instance().settings();
+    m_weatherCombo->addItem(Config::TranslationManager::instance().translate("weather_unselected"), -1.0);
+    m_weatherCombo->addItem(Config::TranslationManager::instance().translate("weather_good"), s.weatherAttenuation.goodDb);
+    m_weatherCombo->addItem(Config::TranslationManager::instance().translate("weather_cloudy"), s.weatherAttenuation.cloudyDb);
+    m_weatherCombo->addItem(Config::TranslationManager::instance().translate("weather_rain"), s.weatherAttenuation.rainDb);
 
     m_staticCheck = new QCheckBox(this);
     m_staticCheck->setChecked(true);
@@ -200,11 +208,13 @@ void DashboardTab::setupUI() {
     m_lblBaudrateTag = new QLabel(this);
     m_lblProfileTag = new QLabel(this);
     m_lblDurationTag = new QLabel(this);
+    m_lblWeatherTag = new QLabel(this);
 
     connLayout->addRow(m_lblComPortTag, m_portCombo);
     connLayout->addRow(m_lblBaudrateTag, m_baudCombo);
     connLayout->addRow(m_lblProfileTag, m_profileCombo);
     connLayout->addRow(m_lblDurationTag, m_durationCombo);
+    connLayout->addRow(m_lblWeatherTag, m_weatherCombo);
     connLayout->addRow(m_staticCheck);
     
     connLayout->addRow(m_btnConnect);
@@ -353,15 +363,18 @@ void DashboardTab::setupUI() {
     liveGrid->addWidget(m_lblAcc, 3, 1);
     liveGrid->addWidget(m_lblMotionTag, 3, 2);
     liveGrid->addWidget(m_lblMotion, 3, 3);
-
     rightCol->addWidget(m_liveBox);
 
-    // 2. Satellite Signal Strength Chart + Table
-    m_chartBox = new QGroupBox(this);
-    QVBoxLayout* chartLay = new QVBoxLayout(m_chartBox);
-    chartLay->setContentsMargins(6, 6, 6, 6);
+    // 2. Tab Widget for Visualizations (Signal Bars, Skyplot, Elevation Bins)
+    m_visualTabs = new QTabWidget(this);
+    
+    // Tab 1: Signal Bars & List
+    QWidget* tab1 = new QWidget(this);
+    QVBoxLayout* tab1Lay = new QVBoxLayout(tab1);
+    tab1Lay->setContentsMargins(4, 4, 4, 4);
+    
     m_signalChart = new SatelliteSignalChart(this);
-    chartLay->addWidget(m_signalChart);
+    tab1Lay->addWidget(m_signalChart);
 
     m_satelliteTable = new QTableWidget(this);
     m_satelliteTable->setColumnCount(6);
@@ -378,9 +391,37 @@ void DashboardTab::setupUI() {
     m_satelliteTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     m_satelliteTable->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
     m_satelliteTable->setMinimumHeight(180);
-    chartLay->addWidget(m_satelliteTable, 1);
+    tab1Lay->addWidget(m_satelliteTable, 1);
     
-    rightCol->addWidget(m_chartBox);
+    // Tab 2: Skyplot
+    m_skyplot = new SkyplotWidget(this);
+    
+    // Tab 3: Elevation Bins
+    m_elevationTable = new QTableWidget(this);
+    m_elevationTable->setColumnCount(8);
+    m_elevationTable->setRowCount(5);
+    m_elevationTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_elevationTable->setSelectionMode(QAbstractItemView::NoSelection);
+    m_elevationTable->setFocusPolicy(Qt::NoFocus);
+    m_elevationTable->setAlternatingRowColors(true);
+    m_elevationTable->verticalHeader()->setVisible(false);
+    m_elevationTable->horizontalHeader()->setStretchLastSection(true);
+    for (int col = 0; col < 7; ++col) {
+        m_elevationTable->horizontalHeader()->setSectionResizeMode(col, QHeaderView::ResizeToContents);
+    }
+    
+    // Set static bin names
+    m_elevationTable->setItem(0, 0, new QTableWidgetItem("0–10°"));
+    m_elevationTable->setItem(1, 0, new QTableWidgetItem("10–20°"));
+    m_elevationTable->setItem(2, 0, new QTableWidgetItem("20–40°"));
+    m_elevationTable->setItem(3, 0, new QTableWidgetItem("40–60°"));
+    m_elevationTable->setItem(4, 0, new QTableWidgetItem("60–90°"));
+    
+    m_visualTabs->addTab(tab1, "");
+    m_visualTabs->addTab(m_skyplot, "");
+    m_visualTabs->addTab(m_elevationTable, "");
+    
+    rightCol->addWidget(m_visualTabs);
 
     // 3. Raw Log Terminal
     m_termBox = new QGroupBox(this);
@@ -408,6 +449,7 @@ void DashboardTab::retranslateUi() {
     m_lblBaudrateTag->setText(tm.translate("lbl_baudrate"));
     m_lblProfileTag->setText(tm.translate("lbl_profile"));
     m_lblDurationTag->setText(tm.translate("lbl_duration"));
+    m_lblWeatherTag->setText(tm.translate("lbl_weather"));
     m_staticCheck->setText(tm.translate("chk_static_test"));
 
     int currentDurationIdx = m_durationCombo->currentIndex();
@@ -417,6 +459,17 @@ void DashboardTab::retranslateUi() {
     m_durationCombo->addItem(tm.translate("duration_5m"), 300);
     if (currentDurationIdx != -1) {
         m_durationCombo->setCurrentIndex(currentDurationIdx);
+    }
+
+    int currentWeatherIdx = m_weatherCombo->currentIndex();
+    m_weatherCombo->clear();
+    const auto& s = Config::ConfigManager::instance().settings();
+    m_weatherCombo->addItem(tm.translate("weather_unselected"), -1.0);
+    m_weatherCombo->addItem(tm.translate("weather_good"), s.weatherAttenuation.goodDb);
+    m_weatherCombo->addItem(tm.translate("weather_cloudy"), s.weatherAttenuation.cloudyDb);
+    m_weatherCombo->addItem(tm.translate("weather_rain"), s.weatherAttenuation.rainDb);
+    if (currentWeatherIdx != -1) {
+        m_weatherCombo->setCurrentIndex(currentWeatherIdx);
     }
 
     int currentProfileIdx = m_profileCombo->currentIndex();
@@ -467,7 +520,10 @@ void DashboardTab::retranslateUi() {
     m_lblAccTag->setText(tm.translate("lbl_accuracy"));
     m_lblMotionTag->setText(tm.translate("lbl_motion"));
 
-    m_chartBox->setTitle(tm.translate("sat_chart"));
+    m_visualTabs->setTabText(0, tm.translate("tab_visual_bars"));
+    m_visualTabs->setTabText(1, tm.translate("tab_visual_skyplot"));
+    m_visualTabs->setTabText(2, tm.translate("tab_visual_elev_bins"));
+
     m_satelliteTable->setHorizontalHeaderLabels({
         tm.translate("sat_col_sys"),
         tm.translate("sat_col_sv"),
@@ -476,6 +532,18 @@ void DashboardTab::retranslateUi() {
         tm.translate("sat_col_elev"),
         tm.translate("sat_col_used")
     });
+
+    m_elevationTable->setHorizontalHeaderLabels({
+        tm.translate("elev_bin_col_bin"),
+        tm.translate("elev_bin_col_tracked"),
+        tm.translate("elev_bin_col_used"),
+        tm.translate("elev_bin_col_good"),
+        tm.translate("elev_bin_col_median"),
+        tm.translate("elev_bin_col_expected"),
+        tm.translate("elev_bin_col_residual"),
+        tm.translate("elev_bin_col_qc")
+    });
+
     m_termBox->setTitle(tm.translate("raw_terminal"));
 }
 
@@ -510,6 +578,12 @@ void DashboardTab::handleConnectClicked() {
 }
 
 void DashboardTab::handleStartTestClicked() {
+    // Check if weather is selected
+    if (m_weatherCombo->currentIndex() == 0 || m_weatherCombo->currentData().toDouble() < 0.0) {
+        QMessageBox::warning(this, "GNSS Analyzer", Config::TranslationManager::instance().translate("msg_weather_required"));
+        return;
+    }
+
     // Apply configuration values
     const auto& s = Config::ConfigManager::instance().settings();
     Config::AppSettings activeSettings = s;
@@ -521,14 +595,24 @@ void DashboardTab::handleStartTestClicked() {
     else if (m_profileCombo->currentIndex() == 3) pType = "quectel";
     activeSettings.gnssProfile = pType;
     activeSettings.staticPositionTest = m_staticCheck->isChecked();
+    activeSettings.activeWeatherAttenuationDb = m_weatherCombo->currentData().toDouble();
 
     Config::ConfigManager::instance().setSettings(activeSettings);
 
     // Clear chart so stale data from previous session is wiped on new test
     m_signalChart->clearSatellites();
+    m_skyplot->clearSatellites();
     m_satelliteRowByKey.clear();
     if (m_satelliteTable) {
         m_satelliteTable->setRowCount(0);
+    }
+    if (m_elevationTable) {
+        for (int r = 0; r < 5; ++r) {
+            for (int c = 1; c < 8; ++c) {
+                auto* item = m_elevationTable->item(r, c);
+                if (item) item->setText("");
+            }
+        }
     }
 
     App::TestController::instance().startTest();
@@ -683,7 +767,9 @@ void DashboardTab::updateSnapshot(const Model::GnssSnapshot& snapshot) {
 
     // 5. Signals bar graph update
     m_signalChart->setSatellites(snapshot.satellites);
+    m_skyplot->setSatellites(snapshot.satellites);
     updateSatelliteTable(snapshot.satellites);
+    updateElevationTable(snapshot.satellites);
 }
 
 void DashboardTab::updateTestTimer(int elapsedSec, int /*targetSec*/) {
@@ -833,6 +919,124 @@ void DashboardTab::updateSatelliteTable(const QMap<int, Model::SatelliteInfo>& s
                 }
             }
         }
+    }
+}
+
+void DashboardTab::updateElevationTable(const QMap<int, Model::SatelliteInfo>& satellites) {
+    if (!m_elevationTable) return;
+
+    const auto& s = Config::ConfigManager::instance().settings();
+    QString profileName = s.staticStability.profile;
+    QVector<Config::ElevationBinConfig> profileBins;
+    if (s.cnoScoring.elevationBinsByProfile.contains(profileName)) {
+        profileBins = s.cnoScoring.elevationBinsByProfile.value(profileName);
+    } else if (s.cnoScoring.elevationBinsByProfile.contains("open_sky_qc")) {
+        profileBins = s.cnoScoring.elevationBinsByProfile.value("open_sky_qc");
+    } else {
+        profileBins = {
+            {0.0, 10.0, 25.0, false},
+            {10.0, 20.0, 30.0, false},
+            {20.0, 40.0, 36.0, true},
+            {40.0, 60.0, 41.0, true},
+            {60.0, 90.0, 45.0, true}
+        };
+    }
+
+    QVector<QVector<double>> binCnos(5);
+    QVector<int> trackedCount(5, 0);
+    QVector<int> usedCount(5, 0);
+    QVector<int> goodCount(5, 0);
+
+    for (const auto& sat : satellites) {
+        if (sat.cno > 0.0) {
+            double elev = sat.elevation;
+            for (int i = 0; i < 5; ++i) {
+                double minDeg = i == 0 ? 0.0 : (i == 1 ? 10.0 : (i == 2 ? 20.0 : (i == 3 ? 40.0 : 60.0)));
+                double maxDeg = i == 0 ? 10.0 : (i == 1 ? 20.0 : (i == 2 ? 40.0 : (i == 3 ? 60.0 : 90.0)));
+                if (elev >= minDeg && elev < maxDeg) {
+                    binCnos[i].append(sat.cno);
+                    trackedCount[i]++;
+                    if (sat.usedInFix) {
+                        usedCount[i]++;
+                    }
+                    if (sat.cno >= 30.0) {
+                        goodCount[i]++;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    auto calculateMedian = [](QVector<double>& values) -> double {
+        if (values.isEmpty()) return 0.0;
+        QVector<double> sorted = values;
+        std::sort(sorted.begin(), sorted.end());
+        int size = sorted.size();
+        if (size % 2 == 1) {
+            return sorted[size / 2];
+        } else {
+            return (sorted[size / 2 - 1] + sorted[size / 2]) / 2.0;
+        }
+    };
+
+    QSignalBlocker blocker(m_elevationTable);
+    using Config::TranslationManager;
+    const auto& tm = TranslationManager::instance();
+
+    for (int i = 0; i < 5; ++i) {
+        double medianCno = calculateMedian(binCnos[i]);
+        
+        // Find expected C/N0 for this bin from configuration profile
+        double expectedCno = 0.0;
+        bool useForQc = false;
+        double minDeg = i == 0 ? 0.0 : (i == 1 ? 10.0 : (i == 2 ? 20.0 : (i == 3 ? 40.0 : 60.0)));
+        for (const auto& binCfg : profileBins) {
+            if (qAbs(binCfg.minDeg - minDeg) < 0.5) {
+                expectedCno = binCfg.expectedCno;
+                useForQc = binCfg.useForQc;
+                break;
+            }
+        }
+
+        // Adjust expected C/N0 with weather offset
+        double weatherOffset = s.activeWeatherAttenuationDb;
+        if (weatherOffset < 0.0) weatherOffset = 0.0;
+        double adjustedExpected = expectedCno > 0.0 ? (expectedCno - weatherOffset) : 0.0;
+
+        double residual = medianCno > 0.0 && adjustedExpected > 0.0 ? (medianCno - adjustedExpected) : 0.0;
+
+        auto setCell = [&](int col, const QString& val) {
+            auto* item = m_elevationTable->item(i, col);
+            if (!item) {
+                item = new QTableWidgetItem();
+                m_elevationTable->setItem(i, col, item);
+            }
+            item->setText(val);
+            item->setTextAlignment(Qt::AlignCenter);
+            
+            // Nice color codes matching Dashboard styling
+            item->setForeground(QColor("#F3F4F6"));
+            item->setBackground(QColor("#111827"));
+        };
+
+        setCell(1, QString::number(trackedCount[i]));
+        setCell(2, QString::number(usedCount[i]));
+        setCell(3, QString::number(goodCount[i]));
+        setCell(4, medianCno > 0.0 ? QString::number(medianCno, 'f', 1) : "--");
+        setCell(5, adjustedExpected > 0.0 ? QString::number(adjustedExpected, 'f', 1) : "--");
+        
+        QString residualStr = "--";
+        if (medianCno > 0.0 && adjustedExpected > 0.0) {
+            residualStr = (residual >= 0.0 ? "+" : "") + QString::number(residual, 'f', 1);
+        }
+        setCell(6, residualStr);
+
+        QString qcStatus;
+        if (i == 0) qcStatus = tm.translate("qc_ignored");
+        else if (!useForQc) qcStatus = tm.translate("qc_reference");
+        else qcStatus = tm.translate("qc_used");
+        setCell(7, qcStatus);
     }
 }
 

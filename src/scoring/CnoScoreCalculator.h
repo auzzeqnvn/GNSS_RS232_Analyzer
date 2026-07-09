@@ -37,14 +37,15 @@ private:
     CnoScoreCalculator() = default;
     ~CnoScoreCalculator() = default;
 
-    double calculateCoreScore(const QVector<Model::SatelliteInfo>& sortedSats, const Config::CnoCoreConfig& config, double& avgTop4Cno, QVector<int>& topCoreSats);
-    double calculateAvailabilityScore(const QVector<Model::SatelliteInfo>& usedSats, const Config::CnoAvailabilityConfig& config, int& goodSatCount);
+    double calculateCoreScore(const QVector<Model::SatelliteInfo>& sortedSats, const Config::CnoCoreConfig& config, double& avgTop4Cno, QVector<int>& topCoreSats, double offset);
+    double calculateAvailabilityScore(const QVector<Model::SatelliteInfo>& usedSats, const Config::CnoAvailabilityConfig& config, int& goodSatCount, double offset);
     double calculateTemporalPenalty(
         const QVector<Model::SatelliteInfo>& usedSats,
         const Config::CnoTemporalPenaltyConfig& config,
         const QList<Model::GnssSnapshot>& history,
         int& weakPersistentCount,
-        QVector<int>& penalizedSats
+        QVector<int>& penalizedSats,
+        double offset
     );
     double piecewiseInterpolate(double cno, const QVector<Config::PiecewisePoint>& points);
 };

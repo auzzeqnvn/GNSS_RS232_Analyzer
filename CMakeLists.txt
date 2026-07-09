@@ -37,6 +37,7 @@ set(SOURCES
     src/ui/panels/AnalysisTab.cpp
     src/ui/panels/SettingsTab.cpp
     src/ui/panels/AboutTab.cpp
+    src/ui/widgets/SkyplotWidget.cpp
     
     src/serial/SerialPortManager.cpp
     src/protocol/ProtocolDispatcher.cpp
@@ -59,6 +60,7 @@ set(HEADERS
     src/ui/panels/AnalysisTab.h
     src/ui/panels/SettingsTab.h
     src/ui/panels/AboutTab.h
+    src/ui/widgets/SkyplotWidget.h
     
     src/model/GnssSnapshot.h
     src/serial/SerialPortManager.h

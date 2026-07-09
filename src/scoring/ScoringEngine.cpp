@@ -318,7 +318,13 @@ double ScoringEngine::calculateElevationCnoScore() const {
         if (binCnos[i].size() < 2) continue;
 
         double medianCno = calculateMedian(binCnos[i]);
-        double residual = medianCno - profileBins[i].expectedCno;
+        
+        double expectedCno = profileBins[i].expectedCno;
+        if (s.activeWeatherAttenuationDb > 0.0) {
+            expectedCno -= s.activeWeatherAttenuationDb;
+        }
+
+        double residual = medianCno - expectedCno;
 
         double score = residualToScore(residual);
         double weight = binCnos[i].size();

@@ -10,15 +10,19 @@
 
 * **Kết nối RS232 Realtime:** Tự động phát hiện, kết nối và cấu hình linh hoạt các thông số cổng serial (Baudrate, Parity, Stop bits, Flow control).
 * **Hỗ trợ đa giao thức (Multi-profile):** Hỗ trợ xử lý dữ liệu NMEA tiêu chuẩn và các lệnh độc quyền (proprietary commands) của **u-blox, Quectel, PAIR, PMTK**.
-* **Đánh giá & Chấm điểm chất lượng:**
-  * Tính điểm chất lượng GPS/GNSS theo thời gian thực và theo cửa sổ thời gian (Window score).
-  * Cho phép cấu hình trọng số chấm điểm thành phần để tính điểm tổng quan (**Overall Score**).
-* **Bộ chẩn đoán lỗi thông minh (Diagnosis Engine):** Phân tích dữ liệu nhận được để tự động đưa ra các chẩn đoán nghi ngờ lỗi phần cứng hoặc cấu hình.
+* **Đóng gói Đồ họa & Trực quan hóa dữ liệu (Mới):**
+  * **Đồ thị Skyplot (Skyplot Map):** Biểu diễn chòm vệ tinh trực quan theo hệ toạ độ cực (Azimuth/Elevation) và mã màu chất lượng C/N₀.
+  * **Bảng Phân tích Góc ngẩng (Elevation Bins):** Đánh giá chi tiết tín hiệu theo 5 khoảng góc ngẩng ($0^\circ - 90^\circ$), đếm số lượng tracked/used/good, tính median C/N₀ và độ lệch (residual) so với mốc kì vọng.
+* **Bù hao mòn tín hiệu theo Thời tiết (Mới):** 
+  * Cho phép chọn điều kiện thời tiết (Trời tốt, Mây mù, Mưa) trực tiếp tại màn hình Dashboard để áp dụng hệ số bù (dB-Hz) tương ứng vào giải thuật C/N₀ và Expected C/N₀, đảm bảo chấm điểm khách quan.
+  * Tự động reset lựa chọn thời tiết khi khởi động để bắt buộc người vận hành xác lập lại.
+* **Bộ chẩn đoán lỗi thông minh nâng cao (Diagnosis Engine):**
+  * Phân tích dữ liệu nhận được để tự động đưa ra các chẩn đoán lỗi chi tiết bám sát quy chuẩn: `DATA_QUALITY_INVALID`, `RF_INTERFERENCE_OR_JAMMING`, `HIGH_ELEVATION_SIGNAL_WEAK`, `SYSTEM_RF_PATH_WEAK`, `LOW_ELEVATION_MULTIPATH_OR_NLOS`, `POOR_SATELLITE_GEOMETRY`...
 * **Hệ thống ghi log chuyên sâu:**
   * **Raw log:** Ghi lại toàn bộ dữ liệu thô nhận được từ cổng RS232.
   * **Window log & Summary log:** Lưu trữ kết quả phân tích theo chu kỳ và tổng kết ca test.
   * **Event log:** Ghi nhận các sự kiện kết nối, cấu hình và lỗi hệ thống.
-* **Giao diện thân thiện:** Thiết kế dạng Tab rõ ràng, tối ưu hóa cho kỹ thuật viên vận hành kiểm thử trên Windows & Linux.
+* **Giao diện thân thiện:** Thiết kế dạng Tab rõ ràng nâng cấp bộ QTabWidget trực quan hóa, tối ưu hóa cho kỹ thuật viên vận hành kiểm thử trên Windows & Linux.
 
 ---
 

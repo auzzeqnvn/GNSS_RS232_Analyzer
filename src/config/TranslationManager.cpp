@@ -89,6 +89,12 @@ void TranslationManager::initTranslations() {
     en["lbl_cno_target_profile"] = "C/N0 Target Profile:";
     en["lbl_cno_scoring_enabled"] = "Advanced C/N0 Scoring:";
     en["lbl_static_stability_profile"] = "Static Stability Profile:";
+    en["lbl_weather"] = "Weather Condition:";
+    en["weather_unselected"] = "Unselected";
+    en["weather_good"] = "Good / Clear";
+    en["weather_cloudy"] = "Cloudy";
+    en["weather_rain"] = "Rain / Storm";
+    en["msg_weather_required"] = "Please select a Weather Condition before starting the test.";
     en["chk_static_test"] = "Static Position Test";
     en["btn_connect"] = "Connect COM";
     en["btn_connect_port"] = "Connect to COM";
@@ -133,6 +139,24 @@ void TranslationManager::initTranslations() {
     en["raw_terminal"] = "Raw RS232 Data Terminal Log";
     en["sat_chart"] = "Satellite Signal Quality (C/N0)";
     en["no_sat_data"] = "No satellite signal data received.";
+    
+    // Visual Tabs
+    en["tab_visual_bars"] = "📊 Signal Bars";
+    en["tab_visual_skyplot"] = "🛰️ Skyplot Map";
+    en["tab_visual_elev_bins"] = "📈 Elevation Bins";
+
+    // Elevation Bin Columns
+    en["elev_bin_col_bin"] = "Elevation Bin";
+    en["elev_bin_col_tracked"] = "Tracked";
+    en["elev_bin_col_used"] = "Used";
+    en["elev_bin_col_good"] = "Good >=30";
+    en["elev_bin_col_median"] = "Median C/N₀";
+    en["elev_bin_col_expected"] = "Expected";
+    en["elev_bin_col_residual"] = "Residual";
+    en["elev_bin_col_qc"] = "QC Status";
+    en["qc_ignored"] = "Ignored";
+    en["qc_reference"] = "Reference";
+    en["qc_used"] = "QC Active";
     
     // AnalysisTab - Quality Metrics
     en["quality_metrics"] = "Quality Evaluation Metrics";
@@ -271,6 +295,40 @@ void TranslationManager::initTranslations() {
     en["diag_possible_motion_or_jitter"] = "Possible movement or GNSS jitter: avg static speed = %1 km/h, max static speed = %2 km/h. Do not conclude INVALID_STATIC_TEST from GNSS speed alone.";
     en["diag_possible_rf"] = "Possible cause: RF interference/jamming warnings detected (%1 warning, %2 critical).";
     en["diag_possible_unknown"] = "Cause remains unknown. Keep STATIC_STABILITY_LOW and review environment, antenna placement, and motion context.";
+    
+    // Additional Diagnosis Codes
+    en["diag_cause_data_quality_invalid"] = "Data Quality Invalid [DATA_QUALITY_INVALID]";
+    en["diag_evidence_data_quality_invalid"] = "Evaluation results may be unreliable. Serial Quality Score is %1/100, Checksum error count is %2, and Parser exception count is %3.";
+    en["diag_action_data_quality_invalid"] = "Check baudrate, COM port, RS232 converter, checksum parser rules, and timestamp alignment.";
+
+    en["diag_cause_system_rf_path_weak"] = "System RF Path Weak [SYSTEM_RF_PATH_WEAK]";
+    en["diag_evidence_system_rf_path_weak"] = "Severe signal attenuation across multiple constellations. Average C/N0 is %1 dB-Hz, and high-elevation C/N0 is below target.";
+    en["diag_action_system_rf_path_weak"] = "Check antenna, RF cable/connectors, active antenna power supply, RF matching circuit, layout, and compare with a Golden Device.";
+
+    en["diag_cause_high_elevation_weak"] = "High Elevation Signal Weak [HIGH_ELEVATION_SIGNAL_WEAK]";
+    en["diag_evidence_high_elevation_weak"] = "Median C/N0 of satellites with elevation >= 60° is weak at %1 dB-Hz (expected >= 40 dB-Hz).";
+    en["diag_action_high_elevation_weak"] = "Inspect sky visibility directly above the antenna. Check antenna gain specifications and potential direct overhead shielding.";
+
+    en["diag_cause_high_elevation_below_qc"] = "High Elevation Below QC Expectation [HIGH_ELEVATION_BELOW_QC_EXPECTATION]";
+    en["diag_evidence_high_elevation_below_qc"] = "Median C/N0 of satellites with elevation >= 60° is %1 dB-Hz, which is below strict QC laboratory standard (45 dB-Hz).";
+    en["diag_action_high_elevation_below_qc"] = "Ensure optimal laboratory shield chamber environment, check RF generator calibration, or verify active antenna power level.";
+
+    en["diag_cause_low_elevation_multipath"] = "Low Elevation Multipath / NLOS [LOW_ELEVATION_MULTIPATH_OR_NLOS]";
+    en["diag_evidence_low_elevation_multipath"] = "High-elevation C/N0 is good (median: %1 dB-Hz) but stationary position jitter is high (CEP95: %2 m). Risk of reflection/NLOS or poor low-elevation antenna gain pattern.";
+    en["diag_action_low_elevation_multipath"] = "Relocate antenna away from concrete walls, metal surfaces, or buildings reflecting low-angle signals. Review antenna axial ratio/gain at low elevation.";
+
+    en["diag_cause_poor_geometry"] = "Poor Satellite Geometry [POOR_SATELLITE_GEOMETRY]";
+    en["diag_evidence_poor_geometry"] = "Position accuracy is low, but satellite C/N0 is adequate. HDOP is %1 (target <= 2.5), suggesting poor geometric dilution of precision.";
+    en["diag_action_poor_geometry"] = "Wait for constellation geometry to change, or ensure the antenna has a wider sky visibility sector to track more distributed satellites.";
+
+    en["diag_cause_rf_interference"] = "RF Interference or Jamming [RF_INTERFERENCE_OR_JAMMING]";
+    en["diag_evidence_rf_interference"] = "Abnormal RF environment. Detected %1 warnings and %2 critical jamming alerts. C/N0 fluctuations observed over sliding windows.";
+    en["diag_action_rf_interference"] = "Identify and isolate local RF emitters, check nearby high-frequency clocks/DCDC switchers, and check shielding on the chassis.";
+
+    en["diag_cause_unknown_stability"] = "Static Stability Low (Unknown Cause) [STATIC_STABILITY_LOW_UNKNOWN_CAUSE]";
+    en["diag_evidence_unknown_stability"] = "Static stability score is low (%1/100) but no root cause could be diagnosed with high confidence. CEP95: %2 m.";
+    en["diag_action_unknown_stability"] = "Rerun test in a clear open-sky environment for 5 minutes, enable proprietary messages for hAcc/EPE/RF status, and compare against a Golden Device.";
+    
     en["diag_sys_error_connect"] = "System Error: Could not connect to selected serial port!";
     en["diag_sys_error_device_info"] = "System Error: Could not connect to selected serial port to get device info!";
     en["terminal_clock_elapsed"] = "[SYSTEM] Clock: %1 seconds elapsed.";
@@ -282,6 +340,13 @@ void TranslationManager::initTranslations() {
     en["sat_col_used"] = "Used";
     en["yes"] = "Yes";
     en["no"] = "No";
+
+    en["diag_sat_cno_summary"] = "Satellite signal profile: Average C/N0 is %1 dB-Hz (%2).";
+    en["diag_sat_elev_summary"] = "Elevation distribution: High (>30°): %1, Mid (15°-30°): %2, Low (<15°): %3.";
+    en["diag_sat_elev_warn"] = "Warning: Too many low-elevation satellites (%1). High risk of multipath or obstruction!";
+    en["cno_status_strong"] = "Strong";
+    en["cno_status_normal"] = "Normal";
+    en["cno_status_weak"] = "Weak";
 
 
     // Vietnamese
@@ -334,6 +399,12 @@ void TranslationManager::initTranslations() {
     vi["lbl_cno_target_profile"] = "Profile mục tiêu C/N0:";
     vi["lbl_cno_scoring_enabled"] = "Thuật toán C/N0 nâng cao:";
     vi["lbl_static_stability_profile"] = "Profile ổn định tĩnh:";
+    vi["lbl_weather"] = "Điều kiện thời tiết:";
+    vi["weather_unselected"] = "Chưa chọn";
+    vi["weather_good"] = "Trời tốt";
+    vi["weather_cloudy"] = "Mây mù";
+    vi["weather_rain"] = "Mưa";
+    vi["msg_weather_required"] = "Vui lòng chọn Điều kiện thời tiết trước khi bắt đầu bài kiểm thử.";
     vi["chk_static_test"] = "Kiểm thử vị trí tĩnh";
     vi["btn_connect"] = "Kết nối COM";
     vi["btn_connect_port"] = "Kết nối cổng COM";
@@ -378,6 +449,24 @@ void TranslationManager::initTranslations() {
     vi["raw_terminal"] = "Dòng log dữ liệu RS232 trực tiếp";
     vi["sat_chart"] = "Chất lượng tín hiệu vệ tinh (C/N0)";
     vi["no_sat_data"] = "Chưa nhận được dữ liệu tín hiệu vệ tinh.";
+
+    // Visual Tabs
+    vi["tab_visual_bars"] = "📊 Cường độ";
+    vi["tab_visual_skyplot"] = "🛰️ Bản đồ vệ tinh";
+    vi["tab_visual_elev_bins"] = "📈 Phân tích góc ngẩng";
+
+    // Elevation Bin Columns
+    vi["elev_bin_col_bin"] = "Khoảng góc ngẩng";
+    vi["elev_bin_col_tracked"] = "Nhìn thấy";
+    vi["elev_bin_col_used"] = "Sử dụng";
+    vi["elev_bin_col_good"] = "Tốt >=30";
+    vi["elev_bin_col_median"] = "C/N₀ trung vị";
+    vi["elev_bin_col_expected"] = "Kỳ vọng";
+    vi["elev_bin_col_residual"] = "Độ lệch (Residual)";
+    vi["elev_bin_col_qc"] = "Trạng thái QC";
+    vi["qc_ignored"] = "Bỏ qua";
+    vi["qc_reference"] = "Tham chiếu";
+    vi["qc_used"] = "Áp dụng QC";
 
     // AnalysisTab - Quality Metrics
     vi["quality_metrics"] = "Các chỉ số đánh giá chất lượng";
@@ -516,6 +605,40 @@ void TranslationManager::initTranslations() {
     vi["diag_possible_motion_or_jitter"] = "Có thể thiết bị di chuyển hoặc GNSS bị jitter: tốc độ tĩnh trung bình = %1 km/h, tốc độ tĩnh cực đại = %2 km/h. Không kết luận INVALID_STATIC_TEST chỉ từ tốc độ GNSS.";
     vi["diag_possible_rf"] = "Nguyên nhân có thể: phát hiện cảnh báo nhiễu RF/jamming (%1 cảnh báo, %2 mức nghiêm trọng).";
     vi["diag_possible_unknown"] = "Chưa xác định rõ nguyên nhân. Giữ kết luận STATIC_STABILITY_LOW và kiểm tra thêm môi trường, vị trí anten và điều kiện chuyển động.";
+
+    // Additional Diagnosis Codes (Vietnamese)
+    vi["diag_cause_data_quality_invalid"] = "Chất lượng dữ liệu không hợp lệ [DATA_QUALITY_INVALID]";
+    vi["diag_evidence_data_quality_invalid"] = "Kết quả đánh giá có thể không đáng tin cậy. Điểm truyền thông đạt %1/100, Lỗi Checksum là %2, và số lỗi phân tích cú pháp là %3.";
+    vi["diag_action_data_quality_invalid"] = "Kiểm tra cấu hình baudrate, cáp kết nối, bộ chuyển đổi RS232, các quy tắc parser và đồng bộ thời gian.";
+
+    vi["diag_cause_system_rf_path_weak"] = "Đường truyền RF hệ thống yếu [SYSTEM_RF_PATH_WEAK]";
+    vi["diag_evidence_system_rf_path_weak"] = "Tín hiệu bị suy hao mạnh trên nhiều hệ vệ tinh/dải tần. C/N0 trung bình %1 dB-Hz, mức tín hiệu góc cao thấp hơn mục tiêu.";
+    vi["diag_action_system_rf_path_weak"] = "Kiểm tra anten, cáp/đầu nối RF, nguồn cấp cho anten tích cực, mạch phối hợp trở kháng RF, sơ đồ layout mạch RF, hoặc so sánh với thiết bị chuẩn Golden Device.";
+
+    vi["diag_cause_high_elevation_weak"] = "Tín hiệu góc ngẩng cao yếu [HIGH_ELEVATION_SIGNAL_WEAK]";
+    vi["diag_evidence_high_elevation_weak"] = "Cường độ C/N0 trung vị của các vệ tinh góc cao >= 60° yếu, chỉ đạt %1 dB-Hz (yêu cầu >= 40 dB-Hz).";
+    vi["diag_action_high_elevation_weak"] = "Kiểm tra tầm nhìn bầu trời trực tiếp phía trên anten. Kiểm tra độ lợi anten và vật cản che khuất đỉnh đầu.";
+
+    vi["diag_cause_high_elevation_below_qc"] = "Tín hiệu góc cao dưới mức QC [HIGH_ELEVATION_BELOW_QC_EXPECTATION]";
+    vi["diag_evidence_high_elevation_below_qc"] = "Cường độ C/N0 trung vị của các vệ tinh góc cao >= 60° chỉ đạt %1 dB-Hz, chưa đạt tiêu chuẩn phòng lab nghiêm ngặt (45 dB-Hz).";
+    vi["diag_action_high_elevation_below_qc"] = "Đảm bảo buồng hấp thụ sóng (shield chamber) tối ưu, hiệu chuẩn bộ phát tín hiệu RF hoặc kiểm tra nguồn nuôi anten tích cực.";
+
+    vi["diag_cause_low_elevation_multipath"] = "Nhiễu đa đường góc thấp [LOW_ELEVATION_MULTIPATH_OR_NLOS]";
+    vi["diag_evidence_low_elevation_multipath"] = "Tín hiệu góc ngẩng cao đạt mức tốt (trung vị %1 dB-Hz) nhưng vị trí tĩnh vẫn dao động lớn (CEP95: %2 m). Nguy cơ phản xạ đa đường/NLOS hoặc giản đồ hướng anten góc thấp kém.";
+    vi["diag_action_low_elevation_multipath"] = "Đặt anten tránh xa tường bê tông, bề mặt kim loại hoặc các toà nhà phản xạ sóng tầm thấp. Đánh giá lại tỷ số trục (axial ratio)/độ lợi anten ở góc thấp.";
+
+    vi["diag_cause_poor_geometry"] = "Hình học chùm vệ tinh kém [POOR_SATELLITE_GEOMETRY]";
+    vi["diag_evidence_poor_geometry"] = "Độ chính xác định vị thấp nhưng cường độ tín hiệu vệ tinh vẫn tốt. Chỉ số HDOP đạt %1 (vượt ngưỡng lý tưởng 2.5), gây suy giảm độ chính xác định vị do hình học.";
+    vi["diag_action_poor_geometry"] = "Chờ chùm vệ tinh di chuyển thay đổi cấu trúc hình học, hoặc đảm bảo anten có góc mở bầu trời rộng hơn để thu bắt các vệ tinh phân bố đều.";
+
+    vi["diag_cause_rf_interference"] = "Nhiễu hoặc giả mạo RF [RF_INTERFERENCE_OR_JAMMING]";
+    vi["diag_evidence_rf_interference"] = "Môi trường sóng RF bất thường. Phát hiện %1 cảnh báo nhiễu và %2 cảnh báo nghiêm trọng (Jamming). Mức tín hiệu C/N0 dao động mạnh.";
+    vi["diag_action_rf_interference"] = "Tìm và cách ly các nguồn phát nhiễu cục bộ, kiểm tra các nguồn xung DCDC/mạch tạo dao động gần đó, và tăng cường bọc chống nhiễu vỏ máy.";
+
+    vi["diag_cause_unknown_stability"] = "Độ ổn định tĩnh thấp (Chưa rõ nguyên nhân) [STATIC_STABILITY_LOW_UNKNOWN_CAUSE]";
+    vi["diag_evidence_unknown_stability"] = "Điểm ổn định tĩnh thấp (%1/100) nhưng không có nguyên nhân gốc nào đủ độ tin cậy để kết luận. Sai số CEP95: %2 m.";
+    vi["diag_action_unknown_stability"] = "Đo lại trong môi trường trời thoáng trong 5 phút, bật bản tin proprietary để phân tích chi tiết hAcc/EPE/RF status, và so sánh với thiết bị chuẩn.";
+    
     vi["diag_sys_error_connect"] = "Lỗi hệ thống: Không thể kết nối tới cổng serial đã chọn!";
     vi["diag_sys_error_device_info"] = "Lỗi hệ thống: Không thể kết nối tới cổng serial đã chọn để đọc thông tin thiết bị!";
     vi["terminal_clock_elapsed"] = "[HỆ THỐNG] Đồng hồ: đã trôi qua %1 giây.";
@@ -527,6 +650,13 @@ void TranslationManager::initTranslations() {
     vi["sat_col_used"] = "Dùng";
     vi["yes"] = "Có";
     vi["no"] = "Không";
+
+    vi["diag_sat_cno_summary"] = "Cường độ tín hiệu vệ tinh: C/N0 trung bình %1 dB-Hz (%2).";
+    vi["diag_sat_elev_summary"] = "Phân bố góc ngẩng: Cao (>30°): %1, Trung bình (15°-30°): %2, Thấp (<15°): %3.";
+    vi["diag_sat_elev_warn"] = "Cảnh báo: Quá nhiều vệ tinh góc ngẩng thấp (%1). Nguy cơ cao bị đa đường hoặc che khuất!";
+    vi["cno_status_strong"] = "Mạnh";
+    vi["cno_status_normal"] = "Bình thường";
+    vi["cno_status_weak"] = "Yếu";
 }
 
 } // namespace GnssAnalyzer::Config
