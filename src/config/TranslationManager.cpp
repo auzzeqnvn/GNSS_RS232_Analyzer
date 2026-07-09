@@ -64,7 +64,7 @@ void TranslationManager::initTranslations() {
     en["about_email_label"] = "Email:";
     en["about_email_value"] = "nguyentiendungqnvn@gmail.com";
     en["about_version_label"] = "Version:";
-    en["about_version_value"] = "1.0";
+    en["about_version_value"] = "1.1";
     en["about_time_label"] = "Time:";
     en["about_copyright_label"] = "Copyright:";
     en["about_copyright_value"] = "Copyright (c) 2026 Dung Nguyen. All rights reserved.";
@@ -374,7 +374,7 @@ void TranslationManager::initTranslations() {
     vi["about_email_label"] = "Email:";
     vi["about_email_value"] = "nguyentiendungqnvn@gmail.com";
     vi["about_version_label"] = "Phiên bản:";
-    vi["about_version_value"] = "1.0";
+    vi["about_version_value"] = "1.1";
     vi["about_time_label"] = "Thời gian:";
     vi["about_copyright_label"] = "Thông tin bản quyền:";
     vi["about_copyright_value"] = "Ban quyen (c) 2026 Dung Nguyen. Bao luu moi quyen.";
