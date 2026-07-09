@@ -1,0 +1,88 @@
+# ==========================================
+# Git Ignore for GNSS RS232 Analyzer (C++/Qt/CMake)
+# ==========================================
+
+# --- CMake Build Output ---
+/build/
+/out/
+CMakeFiles/
+CMakeCache.txt
+CMakeSettings.json
+cmake_install.cmake
+install/
+*.cmake
+
+# --- Executables and Libraries ---
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.la
+*.lai
+*.lo
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+
+# --- Qt Creator / Qt Projects ---
+*.user
+*.user.*
+*.qmake.stash
+*.qmake.cache
+/object_script.*
+/moc_*.cpp
+/qrc_*.cpp
+/ui_*.h
+
+# --- IDEs & Editors ---
+# Visual Studio
+.vs/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+AppPackages/
+BundleArtifacts/
+VisualStudio.opendb
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# CLion / JetBrains
+.idea/
+cmake-build-*/
+
+# --- OS-specific files ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+.directory
+
+# --- Log Files ---
+*.log
+logs/
+
+# --- Backup/Archive Files ---
+*.zip
+*.tar
+*.gz
+*.tgz
+*.rar
+*.7z
+GNSS_RS232_Analyzer.zip
+
+# --- Local Agents Context ---
+.agents/
