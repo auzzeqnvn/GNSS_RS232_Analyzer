@@ -154,6 +154,26 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
     };
     double medianHighElevCno = calculateMedian(highElevCnos);
 
+    // Get expected C/N0 for bin >= 60 deg from the active profile config
+    const auto& s = Config::ConfigManager::instance().settings();
+    QString profileName = s.staticStability.profile;
+    QVector<Config::ElevationBinConfig> profileBins;
+    if (s.cnoScoring.elevationBinsByProfile.contains(profileName)) {
+        profileBins = s.cnoScoring.elevationBinsByProfile.value(profileName);
+    } else if (s.cnoScoring.elevationBinsByProfile.contains("open_sky_qc")) {
+        profileBins = s.cnoScoring.elevationBinsByProfile.value("open_sky_qc");
+    }
+    double expectedHighElevCno = 45.0; // default fallback
+    for (const auto& bin : profileBins) {
+        if (bin.minDeg >= 60.0) {
+            expectedHighElevCno = bin.expectedCno;
+            break;
+        }
+    }
+    double weatherOffset = s.activeWeatherAttenuationDb;
+    if (weatherOffset < 0.0) weatherOffset = 0.0;
+    double adjustedExpected = expectedHighElevCno - weatherOffset;
+
     // --- Sequentially evaluate Diagnostic Rules ---
 
     // 1. DATA_QUALITY_INVALID
@@ -182,7 +202,7 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
         diag.action = tm.translate("diag_action_rf_interference");
     }
     // 3. HIGH_ELEVATION_SIGNAL_WEAK
-    else if (highElevCnos.size() >= 2 && medianHighElevCno < 40.0) {
+    else if (highElevCnos.size() >= 2 && medianHighElevCno < (adjustedExpected - 5.0)) {
         diag.cause = tm.translate("diag_cause_high_elevation_weak");
         diag.confidence = "90%";
         diag.evidence = tm.translate("diag_evidence_high_elevation_weak").arg(medianHighElevCno, 0, 'f', 1);
@@ -192,7 +212,7 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
         diag.action = tm.translate("diag_action_high_elevation_weak");
     }
     // 4. HIGH_ELEVATION_BELOW_QC_EXPECTATION
-    else if (highElevCnos.size() >= 2 && medianHighElevCno < 45.0) {
+    else if (highElevCnos.size() >= 2 && medianHighElevCno < adjustedExpected) {
         diag.cause = tm.translate("diag_cause_high_elevation_below_qc");
         diag.confidence = "85%";
         diag.evidence = tm.translate("diag_evidence_high_elevation_below_qc").arg(medianHighElevCno, 0, 'f', 1);
