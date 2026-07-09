@@ -1,0 +1,15 @@
+# Hướng dẫn sử dụng GNSS RS232 Analyzer
+
+## 1. Kết nối thiết bị
+* Chọn cổng COM mặc định và tốc độ Baudrate phù hợp với thiết bị GNSS của bạn.
+* Chọn cấu hình cấu lệnh phù hợp (Auto Detect hoặc NMEA Only).
+* Nhấn nút **Kết nối COM** để bắt đầu giao tiếp.
+
+## 2. Kiểm thử thiết bị
+* Chọn thời gian test mặc định (1 phút, 2 phút hoặc 5 phút).
+* Nhấn nút **Bắt đầu Test** để khởi chạy quá trình đánh giá chất lượng tín hiệu.
+* Bạn có thể nhấn **Hủy Test** bất cứ lúc nào nếu cần.
+
+## 3. Xem báo cáo & Chẩn đoán lỗi
+* Chuyển qua tab **Analysis & Reports** để xem chi tiết biểu đồ C/N0, độ ổn định vị trí tĩnh.
+* Xem báo cáo chẩn đoán sự cố phần cứng/phần mềm ở góc dưới của tab phân tích.

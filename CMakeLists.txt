@@ -95,3 +95,7 @@ if(MSVC)
 else()
     target_compile_options(GNSS_RS232_Analyzer PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+# Copy user guide files to build directory
+file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/user_guide_vi.txt DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
+file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/user_guide_en.txt DESTINATION ${CMAKE_CURRENT_BINARY_DIR})

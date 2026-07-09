@@ -68,6 +68,9 @@ void TranslationManager::initTranslations() {
     en["about_time_label"] = "Time:";
     en["about_copyright_label"] = "Copyright:";
     en["about_copyright_value"] = "Copyright (c) 2026 Dung Nguyen. All rights reserved.";
+    en["btn_user_guide"] = "User Manual";
+    en["btn_close"] = "Close";
+    en["guide_file_missing"] = "User guide file not found: %1\n\nPlease make sure this file exists in the application directory.";
 
     // DashboardTab - Connection & Control
     en["conn_control"] = "Connection & Test Control";
@@ -305,6 +308,9 @@ void TranslationManager::initTranslations() {
     vi["about_time_label"] = "Thời gian:";
     vi["about_copyright_label"] = "Thông tin bản quyền:";
     vi["about_copyright_value"] = "Ban quyen (c) 2026 Dung Nguyen. Bao luu moi quyen.";
+    vi["btn_user_guide"] = "Hướng dẫn sử dụng";
+    vi["btn_close"] = "Đóng";
+    vi["guide_file_missing"] = "Không tìm thấy tệp hướng dẫn sử dụng: %1\n\nVui lòng đảm bảo tệp này tồn tại trong thư mục ứng dụng.";
 
     // DashboardTab - Connection & Control
     vi["conn_control"] = "Kết nối & Điều khiển Kiểm thử";

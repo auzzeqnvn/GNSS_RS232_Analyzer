@@ -5,6 +5,12 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QVBoxLayout>
+#include <QPushButton>
+#include <QDialog>
+#include <QTextBrowser>
+#include <QFile>
+#include <QCoreApplication>
+#include <QDir>
 
 namespace GnssAnalyzer::Ui {
 
@@ -54,8 +60,13 @@ void AboutTab::setupUi() {
     formLayout->addRow(m_timeTag, m_timeValue);
     formLayout->addRow(m_copyrightTag, m_copyrightValue);
 
+    m_guideButton = new QPushButton(this);
+    m_guideButton->setStyleSheet("background-color: #2563EB; color: white; padding: 8px 16px; font-weight: bold; border-radius: 4px; border: none;");
+    connect(m_guideButton, &QPushButton::clicked, this, &AboutTab::showUserGuide);
+
     layout->addWidget(m_titleLabel);
     layout->addWidget(m_aboutBox);
+    layout->addWidget(m_guideButton);
     layout->addStretch();
 }
 
@@ -77,6 +88,53 @@ void AboutTab::retranslateUi() {
     m_timeValue->setText(QString("%1 %2").arg(QString::fromLatin1(__DATE__), QString::fromLatin1(__TIME__)));
     m_copyrightTag->setText(tm.translate("about_copyright_label"));
     m_copyrightValue->setText(tm.translate("about_copyright_value"));
+    m_guideButton->setText(tm.translate("btn_user_guide"));
+}
+
+void AboutTab::showUserGuide() {
+    using Config::TranslationManager;
+    const auto& tm = TranslationManager::instance();
+    QString lang = tm.currentLanguage().toLower();
+
+    QString fileName = QString("user_guide_%1.txt").arg(lang);
+    QString filePath = QDir(QCoreApplication::applicationDirPath()).filePath(fileName);
+
+    QFile file(filePath);
+    QString content;
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        content = QString::fromUtf8(file.readAll());
+        file.close();
+    } else {
+        content = tm.translate("guide_file_missing").arg(fileName);
+    }
+
+    auto* dialog = new QDialog(this);
+    dialog->setWindowTitle(tm.translate("btn_user_guide"));
+    dialog->resize(650, 450);
+
+    auto* dialogLayout = new QVBoxLayout(dialog);
+    dialogLayout->setContentsMargins(12, 12, 12, 12);
+    dialogLayout->setSpacing(10);
+
+    auto* textBrowser = new QTextBrowser(dialog);
+    textBrowser->setStyleSheet(
+        "QTextBrowser { background-color: #101524; color: #F3F4F6; border: 1px solid #26354D; padding: 12px; font-family: 'Segoe UI', Arial; font-size: 13px; line-height: 1.4; }"
+    );
+
+    if (content.trimmed().startsWith("#")) {
+        textBrowser->setMarkdown(content);
+    } else {
+        textBrowser->setPlainText(content);
+    }
+
+    auto* closeButton = new QPushButton(tm.translate("btn_close"), dialog);
+    closeButton->setStyleSheet("background-color: #1F2937; border: 1px solid #26354D; color: #F3F4F6; padding: 6px 14px; border-radius: 4px; font-weight: bold; align-self: right;");
+    connect(closeButton, &QPushButton::clicked, dialog, &QDialog::accept);
+
+    dialogLayout->addWidget(textBrowser);
+    dialogLayout->addWidget(closeButton);
+
+    dialog->exec();
 }
 
 } // namespace GnssAnalyzer::Ui

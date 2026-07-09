@@ -5,6 +5,7 @@
 
 class QLabel;
 class QGroupBox;
+class QPushButton;
 
 namespace GnssAnalyzer::Ui {
 
@@ -14,6 +15,9 @@ public:
     explicit AboutTab(QWidget* parent = nullptr);
 
     void retranslateUi();
+
+private slots:
+    void showUserGuide();
 
 private:
     void setupUi();
@@ -32,6 +36,7 @@ private:
     QLabel* m_timeValue = nullptr;
     QLabel* m_copyrightTag = nullptr;
     QLabel* m_copyrightValue = nullptr;
+    QPushButton* m_guideButton = nullptr;
 };
 
 } // namespace GnssAnalyzer::Ui

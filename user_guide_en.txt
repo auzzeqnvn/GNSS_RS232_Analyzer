@@ -1,0 +1,15 @@
+# GNSS RS232 Analyzer User Guide
+
+## 1. Connect Device
+* Select the COM port and appropriate Baudrate for your GNSS device.
+* Select the default command profile (Auto Detect or NMEA Only).
+* Click **Connect COM** to start communication.
+
+## 2. Testing
+* Choose the default test duration (1, 2, or 5 minutes).
+* Click **Start Test** to initiate the signal evaluation process.
+* You can click **Abort Test** at any time.
+
+## 3. Analysis & Diagnosis Reports
+* Switch to the **Analysis & Reports** tab to see detailed C/N0 charts and static position stability.
+* View diagnosis reports for suspected hardware or software faults.
