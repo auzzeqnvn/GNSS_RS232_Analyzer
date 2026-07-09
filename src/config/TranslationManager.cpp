@@ -87,6 +87,7 @@ void TranslationManager::initTranslations() {
     en["lbl_window_size"] = "Window Size (s):";
     en["lbl_nmea_cmd"] = "NMEA Activation CMD:";
     en["lbl_cno_target_profile"] = "C/N0 Target Profile:";
+    en["lbl_cno_scoring_enabled"] = "Advanced C/N0 Scoring:";
     en["lbl_static_stability_profile"] = "Static Stability Profile:";
     en["chk_static_test"] = "Static Position Test";
     en["btn_connect"] = "Connect COM";
@@ -331,6 +332,7 @@ void TranslationManager::initTranslations() {
     vi["lbl_window_size"] = "Kích thước cửa sổ (s):";
     vi["lbl_nmea_cmd"] = "Lệnh kích hoạt NMEA:";
     vi["lbl_cno_target_profile"] = "Profile mục tiêu C/N0:";
+    vi["lbl_cno_scoring_enabled"] = "Thuật toán C/N0 nâng cao:";
     vi["lbl_static_stability_profile"] = "Profile ổn định tĩnh:";
     vi["chk_static_test"] = "Kiểm thử vị trí tĩnh";
     vi["btn_connect"] = "Kết nối COM";

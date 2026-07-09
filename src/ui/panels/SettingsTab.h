@@ -8,6 +8,7 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QGroupBox>
+#include <QCheckBox>
 
 namespace GnssAnalyzer::Ui {
 
@@ -95,6 +96,9 @@ private:
     QLabel* m_lblSummaryDirTag = nullptr;
     QLabel* m_lblWindowsDirTag = nullptr;
     QLabel* m_lblEventsDirTag = nullptr;
+    
+    QCheckBox* m_chkCnoScoringEnabled = nullptr;
+    QLabel* m_lblCnoScoringEnabledTag = nullptr;
 
     QPushButton* m_btnSave = nullptr;
     QPushButton* m_btnReset = nullptr;

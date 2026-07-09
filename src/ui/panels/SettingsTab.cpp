@@ -146,8 +146,11 @@ void SettingsTab::setupUI() {
     m_lblCnoTargetProfileTag = new QLabel(this);
     m_lblStaticStabilityProfileTag = new QLabel(this);
     m_lblLanguageTag = new QLabel(this);
+    m_lblCnoScoringEnabledTag = new QLabel(this);
+    m_chkCnoScoringEnabled = new QCheckBox(this);
 
     genLay->addRow(m_lblProfileTag, m_profileCombo);
+    genLay->addRow(m_lblCnoScoringEnabledTag, m_chkCnoScoringEnabled);
     genLay->addRow(m_lblCnoTargetProfileTag, m_cnoTargetProfileCombo);
     genLay->addRow(m_lblStaticStabilityProfileTag, m_staticStabilityProfileCombo);
     genLay->addRow(m_lblDurationTag, m_txtDuration);
@@ -266,8 +269,8 @@ void SettingsTab::loadSettings() {
     m_spinStability->setValue(s.weights.stability);
     m_spinRf->setValue(s.weights.rf);
 
-    // General configs
     m_profileCombo->setCurrentText(s.gnssProfile);
+    m_chkCnoScoringEnabled->setChecked(s.cnoScoring.enabled);
     m_txtDuration->setText(QString::number(s.testDurationSeconds));
     m_txtWindowSize->setText(QString::number(s.windowSeconds));
     m_txtNmeaActivateCmd->setText(s.nmeaActivationCommand);
@@ -352,6 +355,7 @@ void SettingsTab::handleSaveClicked() {
 
     // General Settings
     activeSettings.gnssProfile = m_profileCombo->currentText();
+    activeSettings.cnoScoring.enabled = m_chkCnoScoringEnabled->isChecked();
     activeSettings.testDurationSeconds = m_txtDuration->text().toInt();
     activeSettings.windowSeconds = m_txtWindowSize->text().toInt();
     activeSettings.nmeaActivationCommand = m_txtNmeaActivateCmd->text();
@@ -409,6 +413,7 @@ void SettingsTab::retranslateUi() {
 
     m_grpGeneral->setTitle(tm.translate("quality_limits"));
     m_lblProfileTag->setText(tm.translate("lbl_profile"));
+    m_lblCnoScoringEnabledTag->setText(tm.translate("lbl_cno_scoring_enabled"));
     m_lblCnoTargetProfileTag->setText(tm.translate("lbl_cno_target_profile"));
     m_lblStaticStabilityProfileTag->setText(tm.translate("lbl_static_stability_profile"));
     m_lblDurationTag->setText(tm.translate("lbl_duration"));
