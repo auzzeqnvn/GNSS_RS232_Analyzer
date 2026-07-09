@@ -312,13 +312,23 @@ bool ConfigManager::loadConfig(const QString& filePath) {
 
 bool ConfigManager::saveConfig(const QString& filePath) {
     QString path = filePath.isEmpty() ? getDefaultConfigPath() : filePath;
+    // Try reading existing content first to preserve comments and other keys
+    QJsonObject root;
+    QFile readFile(path);
+    if (readFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QJsonDocument readDoc = QJsonDocument::fromJson(readFile.readAll());
+        if (readDoc.isObject()) {
+            root = readDoc.object();
+        }
+        readFile.close();
+    }
+
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         qWarning() << "Could not open config file for writing:" << path;
         return false;
     }
 
-    QJsonObject root;
     root.insert("gnss_profile", m_settings.gnssProfile);
     root.insert("nmea_activation_command", m_settings.nmeaActivationCommand);
     root.insert("test_duration_seconds", m_settings.testDurationSeconds);
