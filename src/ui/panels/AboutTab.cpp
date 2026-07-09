@@ -1,5 +1,5 @@
 #include "ui/panels/AboutTab.h"
-// Force rebuild for time update
+// Force rebuild for version 1.1.1 time update
 #include "config/TranslationManager.h"
 #include <QDateTime>
 #include <QFormLayout>
