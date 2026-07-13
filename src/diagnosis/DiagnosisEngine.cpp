@@ -25,7 +25,6 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
     using Config::TranslationManager;
     const auto& tm = TranslationManager::instance();
     QStringList evidenceLines;
-    QStringList possibleCauseLines;
 
     // --- Satellite Strength & Elevation Analysis ---
     int highElevCount = 0;  // > 30 deg
@@ -189,17 +188,50 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
         }
         diag.action = tm.translate("diag_action_data_quality_invalid");
     }
-    // 2. RF_INTERFERENCE_OR_JAMMING
-    else if (scores.rf < 70.0 || a.rfWarningCount() > 0 || a.rfCriticalCount() > 0) {
-        diag.cause = tm.translate("diag_cause_rf_interference");
-        diag.confidence = "95%";
-        diag.evidence = tm.translate("diag_evidence_rf_interference")
-                            .arg(a.rfWarningCount())
-                            .arg(a.rfCriticalCount());
-        if (!evidenceLines.isEmpty()) {
-            diag.evidence += "\n" + evidenceLines.join("\n");
+    // 2. RF_INTERFERENCE_OR_JAMMING / ANTENNA_FAULT
+    else if (scores.rf < 95.0 || a.rfWarningCount() > 0 || a.rfCriticalCount() > 0 || a.antennaShortCount() > 0 || a.antennaOpenCount() > 0) {
+        if (a.antennaShortCount() > 0 || a.antennaOpenCount() > 0) {
+            QString faultType = a.antennaShortCount() > 0 ? "Short Circuit" : "Open Circuit";
+            QString faultTypeVi = a.antennaShortCount() > 0 ? "Chập mạch (Short)" : "Hở mạch (Open)";
+            diag.cause = tm.translate("diag_cause_antenna").arg(tm.currentLanguage() == "VI" ? faultTypeVi : faultType);
+            diag.confidence = "98%";
+            diag.evidence = tm.translate("diag_evidence_antenna").arg(avgCno, 0, 'f', 1);
+            if (a.antennaShortCount() > 0) {
+                diag.evidence += (tm.currentLanguage() == "VI" ? "\nNguyên nhân chính: Phát hiện chập mạch Anten." : "\nMain cause: Antenna Short Circuit detected.");
+            } else {
+                diag.evidence += (tm.currentLanguage() == "VI" ? "\nNguyên nhân chính: Phát hiện hở mạch Anten." : "\nMain cause: Antenna Open Circuit detected.");
+            }
+            if (!evidenceLines.isEmpty()) {
+                diag.evidence += "\n" + evidenceLines.join("\n");
+            }
+            diag.action = tm.translate("diag_action_antenna");
+        } else {
+            diag.cause = tm.translate("diag_cause_rf_interference");
+            diag.confidence = "95%";
+            
+            // Build detailed evidence pointing to the main cause
+            QString mainCauseEn, mainCauseVi;
+            if (a.rfCriticalCount() > 0) {
+                mainCauseEn = QString("Main cause: Critical RF jamming interference detected (%1 times).").arg(a.rfCriticalCount());
+                mainCauseVi = QString("Nguyên nhân chính: Phát hiện nhiễu vô tuyến nghiêm trọng (Critical Jamming) %1 lần.").arg(a.rfCriticalCount());
+            } else if (a.rfWarningCount() > 0) {
+                mainCauseEn = QString("Main cause: Jamming warning threshold crossed (%1 times).").arg(a.rfWarningCount());
+                mainCauseVi = QString("Nguyên nhân chính: Vượt ngưỡng cảnh báo nhiễu vô tuyến (Jamming Warning) %1 lần.").arg(a.rfWarningCount());
+            } else {
+                mainCauseEn = "Main cause: High noise levels or signal suppression detected in RF subsystem.";
+                mainCauseVi = "Nguyên nhân chính: Mức độ nhiễu cao hoặc suy giảm tín hiệu trong phân hệ vô tuyến (RF).";
+            }
+
+            diag.evidence = tm.translate("diag_evidence_rf_interference")
+                                .arg(a.rfWarningCount())
+                                .arg(a.rfCriticalCount());
+            diag.evidence += "\n" + (tm.currentLanguage() == "VI" ? mainCauseVi : mainCauseEn);
+
+            if (!evidenceLines.isEmpty()) {
+                diag.evidence += "\n" + evidenceLines.join("\n");
+            }
+            diag.action = tm.translate("diag_action_rf_interference");
         }
-        diag.action = tm.translate("diag_action_rf_interference");
     }
     // 3. HIGH_ELEVATION_SIGNAL_WEAK
     else if (highElevCnos.size() >= 2 && medianHighElevCno < (adjustedExpected - 5.0)) {
@@ -215,7 +247,7 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
     else if (highElevCnos.size() >= 2 && medianHighElevCno < adjustedExpected) {
         diag.cause = tm.translate("diag_cause_high_elevation_below_qc");
         diag.confidence = "85%";
-        diag.evidence = tm.translate("diag_evidence_high_elevation_below_qc").arg(medianHighElevCno, 0, 'f', 1);
+        diag.evidence = tm.translate("diag_evidence_high_elevation_below_qc").arg(medianHighElevCno, 0, 'f', 1).arg(adjustedExpected, 0, 'f', 0);
         if (!evidenceLines.isEmpty()) {
             diag.evidence += "\n" + evidenceLines.join("\n");
         }

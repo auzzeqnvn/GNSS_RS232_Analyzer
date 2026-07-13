@@ -1,6 +1,7 @@
 #include "analysis/RealtimeAnalyzer.h"
 #include "scoring/CnoScoreCalculator.h"
 #include "config/ConfigManager.h"
+#include "config/TranslationManager.h"
 #include <QtMath>
 #include <algorithm>
 #include <QDebug>
@@ -102,18 +103,48 @@ void RealtimeAnalyzer::processSnapshot(const Model::GnssSnapshot& snapshot) {
     }
 
     // 2. Lock Transition Monitoring
+    if (m_totalSamples == 1) {
+        m_wasFixValid = snapshot.fixState.fixValid;
+    }
+
     if (snapshot.fixState.fixValid != m_wasFixValid) {
+        using Config::TranslationManager;
+        const auto& tm = TranslationManager::instance();
         if (!snapshot.fixState.fixValid) {
             m_outageStart = QDateTime::currentDateTime();
             m_fixLossCount++;
-            addEvent("FIX_LOST", "WARNING", "GNSS position lock lost.");
+
+            QString fixTypeStr = (snapshot.fixState.fixType == Model::FixType::NoFix) ? "No Fix" : "Dead Reckoning";
+            QString fixTypeStrVi = (snapshot.fixState.fixType == Model::FixType::NoFix) ? "Không có Fix" : "Chế độ Dead Reckoning";
+            QString msg = tm.currentLanguage() == "VI"
+                ? QString("Mất định vị GNSS. (Chế độ Fix: %1, Vệ tinh sử dụng: %2)").arg(fixTypeStrVi).arg(snapshot.fixState.svsUsed)
+                : QString("GNSS position lock lost. (Fix Type: %1, Satellites used: %2)").arg(fixTypeStr).arg(snapshot.fixState.svsUsed);
+            addEvent("FIX_LOST", "WARNING", msg);
         } else {
             if (m_outageStart.isValid()) {
                 int outageSec = m_outageStart.secsTo(QDateTime::currentDateTime());
                 m_longestOutageSeconds = std::max(m_longestOutageSeconds, outageSec);
                 m_outageStart = QDateTime();
             }
-            addEvent("FIX_RECOVERED", "INFO", "GNSS position lock restored.");
+
+            QString fixTypeStr;
+            if (snapshot.fixState.fixType == Model::FixType::Fix2D) fixTypeStr = "2D Fix";
+            else if (snapshot.fixState.fixType == Model::FixType::Fix3D) fixTypeStr = "3D Fix";
+            else if (snapshot.fixState.fixType == Model::FixType::TimeOnly) fixTypeStr = "Time Only";
+            else fixTypeStr = "Dead Reckoning";
+
+            QString fixTypeStrVi;
+            if (snapshot.fixState.fixType == Model::FixType::Fix2D) fixTypeStrVi = "Fix 2D";
+            else if (snapshot.fixState.fixType == Model::FixType::Fix3D) fixTypeStrVi = "Fix 3D";
+            else if (snapshot.fixState.fixType == Model::FixType::TimeOnly) fixTypeStrVi = "Chỉ thời gian";
+            else fixTypeStrVi = "Chế độ Dead Reckoning";
+
+            QString msg = tm.currentLanguage() == "VI"
+                ? QString("Khôi phục định vị GNSS. (Chế độ Fix: %1, Vệ tinh sử dụng: %2, HDOP: %3)")
+                    .arg(fixTypeStrVi).arg(snapshot.fixState.svsUsed).arg(snapshot.fixState.hdop, 0, 'f', 2)
+                : QString("GNSS position lock restored. (Fix Type: %1, Satellites used: %2, HDOP: %3)")
+                    .arg(fixTypeStr).arg(snapshot.fixState.svsUsed).arg(snapshot.fixState.hdop, 0, 'f', 2);
+            addEvent("FIX_RECOVERED", "INFO", msg);
         }
         m_wasFixValid = snapshot.fixState.fixValid;
     }
@@ -124,24 +155,47 @@ void RealtimeAnalyzer::processSnapshot(const Model::GnssSnapshot& snapshot) {
 
     // 3. RF / Jamming Telemetry Changes
     if (snapshot.rf.jammingState != m_prevJamming) {
+        using Config::TranslationManager;
+        const auto& tm = TranslationManager::instance();
+        int cwPercent = (snapshot.rf.cwSuppression * 100) / 255;
+
         if (snapshot.rf.jammingState == Model::JammingState::Warning) {
             m_rfWarningCount++;
-            addEvent("RF_WARNING", "WARNING", "Jamming warning threshold crossed.");
+            QString msg = tm.currentLanguage() == "VI"
+                ? QString("Vượt ngưỡng cảnh báo nhiễu vô tuyến. (Mức triệt nhiễu CW: %1%, Mức nhiễu nền: %2)")
+                    .arg(cwPercent).arg(snapshot.rf.noisePerMs)
+                : QString("Jamming warning threshold crossed. (CW Jamming: %1%, Noise: %2)")
+                    .arg(cwPercent).arg(snapshot.rf.noisePerMs);
+            addEvent("RF_WARNING", "WARNING", msg);
         } else if (snapshot.rf.jammingState == Model::JammingState::Critical) {
             m_rfCriticalCount++;
-            addEvent("RF_CRITICAL", "CRITICAL", "Critical RF jamming interference detected!");
+            QString msg = tm.currentLanguage() == "VI"
+                ? QString("Phát hiện nhiễu vô tuyến nghiêm trọng! (Mức triệt nhiễu CW: %1%, Mức nhiễu nền: %2)")
+                    .arg(cwPercent).arg(snapshot.rf.noisePerMs)
+                : QString("Critical RF jamming interference detected! (CW Jamming: %1%, Noise: %2)")
+                    .arg(cwPercent).arg(snapshot.rf.noisePerMs);
+            addEvent("RF_CRITICAL", "CRITICAL", msg);
         }
         m_prevJamming = snapshot.rf.jammingState;
     }
 
     // 4. Antenna supervisor status changes
     if (snapshot.rf.antennaStatus != m_prevAntenna) {
+        using Config::TranslationManager;
+        const auto& tm = TranslationManager::instance();
+
         if (snapshot.rf.antennaStatus == Model::AntennaStatus::Open) {
             m_antennaOpenCount++;
-            addEvent("ANTENNA_OPEN", "WARNING", "Antenna supervisor reports Open Circuit.");
+            QString msg = tm.currentLanguage() == "VI"
+                ? "Cảnh báo hở mạch Anten (Open Circuit)."
+                : "Antenna supervisor reports Open Circuit.";
+            addEvent("ANTENNA_OPEN", "WARNING", msg);
         } else if (snapshot.rf.antennaStatus == Model::AntennaStatus::Short) {
             m_antennaShortCount++;
-            addEvent("ANTENNA_SHORT", "CRITICAL", "Antenna supervisor reports Short Circuit!");
+            QString msg = tm.currentLanguage() == "VI"
+                ? "Cảnh báo chập mạch Anten (Short Circuit)!"
+                : "Antenna supervisor reports Short Circuit!";
+            addEvent("ANTENNA_SHORT", "CRITICAL", msg);
         }
         m_prevAntenna = snapshot.rf.antennaStatus;
     }

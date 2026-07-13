@@ -107,7 +107,7 @@ void MainWindow::handleTestStarted() {
     m_dashboardTab->setRunningState(true);
 
     using Config::TranslationManager;
-    m_statusProgress->setText(TranslationManager::instance().translate("status_running"));
+    m_statusProgress->setText(TranslationManager::instance().translate("status_waiting_nmea"));
     m_statusProgressBar->setVisible(true);
     m_statusProgressBar->setValue(0);
 }
@@ -152,12 +152,15 @@ void MainWindow::handleConnectionStatusChanged(bool connected, bool simulating) 
 }
 
 void MainWindow::handlePhaseChanged(GnssAnalyzer::App::TestPhase phase) {
-    if (phase == GnssAnalyzer::App::TestPhase::Aborted) {
+    using Config::TranslationManager;
+    const auto& tm = TranslationManager::instance();
+    if (phase == GnssAnalyzer::App::TestPhase::Running) {
+        m_statusProgress->setText(tm.translate("status_running"));
+    } else if (phase == GnssAnalyzer::App::TestPhase::Aborted) {
         m_tabWidget->setTabEnabled(2, true); // Unlock configuration tab
         m_dashboardTab->setRunningState(false);
         m_statusProgressBar->setVisible(false);
-        using Config::TranslationManager;
-        m_statusProgress->setText(TranslationManager::instance().translate("status_aborted"));
+        m_statusProgress->setText(tm.translate("status_aborted"));
     }
 }
 

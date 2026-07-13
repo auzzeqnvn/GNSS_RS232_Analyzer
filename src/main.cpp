@@ -3,10 +3,6 @@
 #include "config/ConfigManager.h"
 
 int main(int argc, char* argv[]) {
-    // Enable High DPI scaling
-    QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-    QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
-
     QApplication app(argc, argv);
     app.setApplicationName("GNSS RS232 Quality Analyzer");
     app.setApplicationVersion("1.0.0");

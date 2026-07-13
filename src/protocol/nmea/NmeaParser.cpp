@@ -210,6 +210,26 @@ void NmeaParser::parseRMC(const QStringList& fields, Model::GnssFixState& fixSta
     if (fixState.fixValid) {
         fixState.speed = speedKnots * 1.852; // Convert knots to km/h
         fixState.heading = course;
+
+        // Parse latitude DDMM.MMMM
+        if (!fields[3].isEmpty()) {
+            double rawLat = fields[3].toDouble();
+            int deg = static_cast<int>(rawLat / 100.0);
+            double min = rawLat - (deg * 100.0);
+            double lat = deg + (min / 60.0);
+            if (fields[4] == "S") lat = -lat;
+            fixState.latitude = lat;
+        }
+
+        // Parse longitude DDDMM.MMMM
+        if (!fields[5].isEmpty()) {
+            double rawLon = fields[5].toDouble();
+            int deg = static_cast<int>(rawLon / 100.0);
+            double min = rawLon - (deg * 100.0);
+            double lon = deg + (min / 60.0);
+            if (fields[6] == "W") lon = -lon;
+            fixState.longitude = lon;
+        }
     } else {
         fixState.fixType = Model::FixType::NoFix;
         fixState.latitude = 0.0;

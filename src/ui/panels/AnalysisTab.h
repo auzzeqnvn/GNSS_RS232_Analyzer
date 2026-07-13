@@ -62,6 +62,10 @@ private:
     QLabel* m_lblValFix = nullptr;
     QLabel* m_lblValStability = nullptr;
     QLabel* m_lblValRf = nullptr;
+    QLabel* m_lblValCwSuppression = nullptr;
+    QLabel* m_lblValNoisePerMs = nullptr;
+    QLabel* m_lblValNoiseRating = nullptr;
+    QLabel* m_lblValAgcMonitor = nullptr;
     QLabel* m_lblValSerial = nullptr;
 
     // Diagnosis labels
@@ -92,6 +96,9 @@ private:
     QLabel* m_lblFixTag = nullptr;
     QLabel* m_lblStabilityTag = nullptr;
     QLabel* m_lblRfTag = nullptr;
+    QLabel* m_lblCwSuppressionTag = nullptr;
+    QLabel* m_lblNoisePerMsTag = nullptr;
+    QLabel* m_lblAgcMonitorTag = nullptr;
     QLabel* m_lblSerialTag = nullptr;
 
     void setupUI();

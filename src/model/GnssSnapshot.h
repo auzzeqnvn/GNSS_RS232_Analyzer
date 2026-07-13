@@ -53,7 +53,6 @@ struct GnssModuleInfo {
     QString moduleName = "--";
     QString firmwareVersion = "--";
     QString protocolVersion = "--";
-    QString supportedSignals = "--";
 };
 
 struct GnssFixState {
@@ -93,6 +92,8 @@ struct RfStatus {
     AntennaStatus antennaStatus = AntennaStatus::Unknown;
     QString antennaPower = "unknown";
     double noisePerMs = 0.0;
+    int cwSuppression = 0; // mapped to jamInd / cwJammingIndicator
+    int agcMonitor = 0;    // AGC monitor percentage
     int warningCount = 0;
     int criticalCount = 0;
     int antennaOpenCount = 0;

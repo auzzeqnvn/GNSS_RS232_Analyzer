@@ -163,16 +163,50 @@ void ProtocolDispatcher::processUbxPacket(const QByteArray& packet) {
             const quint8 antStatus = static_cast<quint8>(payload[blockOffset + 2]);
             const quint8 antPower = static_cast<quint8>(payload[blockOffset + 3]);
             const quint16 noisePerMs =
+                static_cast<quint8>(payload[blockOffset + 8]) |
+                (static_cast<quint16>(static_cast<quint8>(payload[blockOffset + 9])) << 8);
+            const quint16 agcCnt =
                 static_cast<quint8>(payload[blockOffset + 10]) |
                 (static_cast<quint16>(static_cast<quint8>(payload[blockOffset + 11])) << 8);
-            const quint8 jamInd = static_cast<quint8>(payload[blockOffset + 14]);
+            const quint8 jamInd = static_cast<quint8>(payload[blockOffset + 12]);
+            const quint8 flags = static_cast<quint8>(payload[blockOffset + 1]);
+            const quint8 jamStateFlag = flags & 0x03; // bits 0-1
 
-            if (jamInd >= 100) {
-                m_snapshot.rf.jammingState = Model::JammingState::Critical;
-            } else if (jamInd >= 40) {
-                m_snapshot.rf.jammingState = Model::JammingState::Warning;
-            } else if (jamInd > 0) {
-                m_snapshot.rf.jammingState = Model::JammingState::Healthy;
+            int agcPercent = (static_cast<int>(agcCnt) * 100) / 8191;
+            if (agcPercent < 0) agcPercent = 0;
+            if (agcPercent > 100) agcPercent = 100;
+
+            m_snapshot.rf.noisePerMs = noisePerMs;
+            m_snapshot.rf.cwSuppression = jamInd;
+            m_snapshot.rf.agcMonitor = agcPercent;
+
+            const auto& thresholds = Config::ConfigManager::instance().settings().rfScoring.thresholds;
+            Model::JammingState cwState = Model::JammingState::Unknown;
+            if (jamInd >= thresholds.criticalCwSuppression) {
+                cwState = Model::JammingState::Critical;
+            } else if (jamInd >= thresholds.warningCwSuppression) {
+                cwState = Model::JammingState::Warning;
+            } else {
+                cwState = Model::JammingState::Healthy;
+            }
+
+            Model::JammingState flagState = Model::JammingState::Unknown;
+            if (jamStateFlag == 1) flagState = Model::JammingState::Healthy;
+            else if (jamStateFlag == 2) flagState = Model::JammingState::Warning;
+            else if (jamStateFlag == 3) flagState = Model::JammingState::Critical;
+
+            if (jamStateFlag == 0 && jamInd == 0) {
+                // If both are 0, it's likely unsupported/unknown
+                m_snapshot.rf.jammingState = Model::JammingState::Unknown;
+            } else {
+                // Take the worst case of flagState and cwState
+                if (flagState == Model::JammingState::Critical || cwState == Model::JammingState::Critical) {
+                    m_snapshot.rf.jammingState = Model::JammingState::Critical;
+                } else if (flagState == Model::JammingState::Warning || cwState == Model::JammingState::Warning) {
+                    m_snapshot.rf.jammingState = Model::JammingState::Warning;
+                } else {
+                    m_snapshot.rf.jammingState = Model::JammingState::Healthy;
+                }
             }
 
             switch (antStatus) {
@@ -197,6 +231,86 @@ void ProtocolDispatcher::processUbxPacket(const QByteArray& packet) {
                 "unknown";
             m_snapshot.rf.noisePerMs = noisePerMs;
         }
+
+        m_snapshot.serial.validProprietaryCount++;
+        return;
+    }
+
+    // UBX-MON-HW (M8 fallback for Antenna/Jamming)
+    if (messageClass == 0x0A && messageId == 0x09 && payload.size() >= 60) {
+        if (m_snapshot.gnssModule.vendor == "--") {
+            m_snapshot.gnssModule.vendor = "u-blox";
+        }
+
+        const quint8 antStatus = static_cast<quint8>(payload[20]);
+        const quint8 antPower = static_cast<quint8>(payload[21]);
+        const quint16 noisePerMs =
+            static_cast<quint8>(payload[16]) |
+            (static_cast<quint16>(static_cast<quint8>(payload[17])) << 8);
+        const quint16 agcCnt =
+            static_cast<quint8>(payload[18]) |
+            (static_cast<quint16>(static_cast<quint8>(payload[19])) << 8);
+        const quint8 jamInd = static_cast<quint8>(payload[45]);
+        const quint8 flags = static_cast<quint8>(payload[22]);
+        const quint8 jamStateFlag = (flags >> 4) & 0x03; // bit 4-5
+
+        int agcPercent = (static_cast<int>(agcCnt) * 100) / 8191;
+        if (agcPercent < 0) agcPercent = 0;
+        if (agcPercent > 100) agcPercent = 100;
+
+        m_snapshot.rf.noisePerMs = noisePerMs;
+        m_snapshot.rf.cwSuppression = jamInd;
+        m_snapshot.rf.agcMonitor = agcPercent;
+
+        const auto& thresholds = Config::ConfigManager::instance().settings().rfScoring.thresholds;
+        Model::JammingState cwState = Model::JammingState::Unknown;
+        if (jamInd >= thresholds.criticalCwSuppression) {
+            cwState = Model::JammingState::Critical;
+        } else if (jamInd >= thresholds.warningCwSuppression) {
+            cwState = Model::JammingState::Warning;
+        } else {
+            cwState = Model::JammingState::Healthy;
+        }
+
+        Model::JammingState flagState = Model::JammingState::Unknown;
+        if (jamStateFlag == 1) flagState = Model::JammingState::Healthy;
+        else if (jamStateFlag == 2) flagState = Model::JammingState::Warning;
+        else if (jamStateFlag == 3) flagState = Model::JammingState::Critical;
+
+        if (jamStateFlag == 0 && jamInd == 0) {
+            // If both are 0, it's likely unsupported/unknown
+            m_snapshot.rf.jammingState = Model::JammingState::Unknown;
+        } else {
+            // Take the worst case of flagState and cwState
+            if (flagState == Model::JammingState::Critical || cwState == Model::JammingState::Critical) {
+                m_snapshot.rf.jammingState = Model::JammingState::Critical;
+            } else if (flagState == Model::JammingState::Warning || cwState == Model::JammingState::Warning) {
+                m_snapshot.rf.jammingState = Model::JammingState::Warning;
+            } else {
+                m_snapshot.rf.jammingState = Model::JammingState::Healthy;
+            }
+        }
+
+        switch (antStatus) {
+        case 2:
+            m_snapshot.rf.antennaStatus = Model::AntennaStatus::Normal;
+            break;
+        case 3:
+            m_snapshot.rf.antennaStatus = Model::AntennaStatus::Short;
+            break;
+        case 4:
+            m_snapshot.rf.antennaStatus = Model::AntennaStatus::Open;
+            break;
+        default:
+            m_snapshot.rf.antennaStatus = Model::AntennaStatus::Unknown;
+            break;
+        }
+
+        m_snapshot.rf.antennaPower =
+            antPower == 0 ? "off" :
+            antPower == 1 ? "on" :
+            "unknown";
+        m_snapshot.rf.noisePerMs = noisePerMs;
 
         m_snapshot.serial.validProprietaryCount++;
         return;

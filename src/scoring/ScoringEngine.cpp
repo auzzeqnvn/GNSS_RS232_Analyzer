@@ -32,18 +32,24 @@ Model::ScoreResult ScoringEngine::calculateFinalScores() {
     double wRf = s.weights.rf;
 
     bool enableRf = true;
+    auto snapshot = Protocol::ProtocolDispatcher::instance().currentSnapshot();
+    
+    // Check if we actually received any RF/HW packet
+    bool hasRfData = (snapshot.rf.jammingState != Model::JammingState::Unknown) || 
+                     (snapshot.rf.antennaStatus != Model::AntennaStatus::Unknown) ||
+                     (snapshot.rf.noisePerMs > 0);
+
     if (s.gnssProfile == "nmea_only") {
         enableRf = false;
     } else if (s.gnssProfile == "auto") {
-        auto snapshot = Protocol::ProtocolDispatcher::instance().currentSnapshot();
         QString vendor = snapshot.gnssModule.vendor.toLower();
-        if (vendor.contains("ublox") || vendor.contains("quectel")) {
-            enableRf = true;
+        if (vendor.contains("u-blox") || vendor.contains("ublox") || vendor.contains("quectel")) {
+            enableRf = hasRfData;
         } else {
             enableRf = false;
         }
     } else if (s.gnssProfile == "ublox" || s.gnssProfile == "quectel") {
-        enableRf = true;
+        enableRf = hasRfData;
     }
 
     if (!enableRf) {
@@ -157,10 +163,6 @@ double ScoringEngine::calculateFixScore() {
     }
 
     return std::max(10.0, std::min(100.0, score));
-}
-
-double ScoringEngine::calculateStabilityScore() {
-    return calculateStabilityBreakdown().scoreTotal;
 }
 
 Model::ScoreResult::StabilityBreakdown ScoringEngine::calculateStabilityBreakdown() const {

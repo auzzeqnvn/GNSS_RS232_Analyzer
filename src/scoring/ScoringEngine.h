@@ -20,7 +20,6 @@ private:
     double calculateSignalScore();
     double calculateAccuracyScore();
     double calculateFixScore();
-    double calculateStabilityScore();
     Model::ScoreResult::StabilityBreakdown calculateStabilityBreakdown() const;
     double calculateRfScore();
     double calculateSerialScore();

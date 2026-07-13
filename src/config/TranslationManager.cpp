@@ -50,6 +50,7 @@ void TranslationManager::initTranslations() {
     en["status_disconnected"] = "Disconnected";
     en["status_idle"] = "Test idle";
     en["status_running"] = "Test running...";
+    en["status_waiting_nmea"] = "Waiting for NMEA data...";
     en["status_testing"] = "Testing: %1% (%2s/%3s)";
     en["status_completed"] = "Completed: Score %1/100 (%2)";
     en["status_aborted"] = "Test Aborted";
@@ -165,9 +166,19 @@ void TranslationManager::initTranslations() {
     en["metric_fix"] = "Fix Stability:";
     en["metric_stability"] = "Static Stability:";
     en["metric_rf"] = "RF & Antenna:";
+    en["metric_cw_suppression"] = "CW Jamming\nIndicator:";
+    en["metric_noise_per_ms"] = "Noise\nLevel:";
+    en["metric_agc_monitor"] = "AGC:";
     en["metric_serial"] = "RS232 Serial:";
     en["gauge_pending"] = "PENDING";
     en["gauge_running"] = "RUNNING";
+
+    en["noise_ideal"] = "ideal";
+    en["noise_very_clean"] = "very clean";
+    en["noise_normal"] = "normal";
+    en["noise_increased"] = "increased noise";
+    en["noise_poor"] = "poor RF environment";
+    en["noise_tooltip"] = "Noise Level (Noise per ms):\n- 0~40: Ideal\n- 40~70: Very clean\n- 70~100: Normal\n- 100~150: Noise increased\n- >150: Poor RF environment";
 
     // AnalysisTab - Diagnosis
     en["diag_report"] = "Analysis Diagnosis Engine Report";
@@ -306,11 +317,11 @@ void TranslationManager::initTranslations() {
     en["diag_action_system_rf_path_weak"] = "Check antenna, RF cable/connectors, active antenna power supply, RF matching circuit, layout, and compare with a Golden Device.";
 
     en["diag_cause_high_elevation_weak"] = "High Elevation Signal Weak [HIGH_ELEVATION_SIGNAL_WEAK]";
-    en["diag_evidence_high_elevation_weak"] = "Median C/N0 of satellites with elevation >= 60° is weak at %1 dB-Hz (expected >= 40 dB-Hz).";
+    en["diag_evidence_high_elevation_weak"] = "Median C/N0 of satellites with elevation >= 60\u00b0 is only %1 dB-Hz, well below the expected threshold for the active profile.";
     en["diag_action_high_elevation_weak"] = "Inspect sky visibility directly above the antenna. Check antenna gain specifications and potential direct overhead shielding.";
 
     en["diag_cause_high_elevation_below_qc"] = "High Elevation Below QC Expectation [HIGH_ELEVATION_BELOW_QC_EXPECTATION]";
-    en["diag_evidence_high_elevation_below_qc"] = "Median C/N0 of satellites with elevation >= 60° is %1 dB-Hz, which is below strict QC laboratory standard (45 dB-Hz).";
+    en["diag_evidence_high_elevation_below_qc"] = "Median C/N0 of satellites with elevation >= 60\u00b0 is only %1 dB-Hz, below the QC expectation for the active profile (%2 dB-Hz).";
     en["diag_action_high_elevation_below_qc"] = "Ensure optimal laboratory shield chamber environment, check RF generator calibration, or verify active antenna power level.";
 
     en["diag_cause_low_elevation_multipath"] = "Low Elevation Multipath / NLOS [LOW_ELEVATION_MULTIPATH_OR_NLOS]";
@@ -360,6 +371,7 @@ void TranslationManager::initTranslations() {
     vi["status_disconnected"] = "Đã ngắt kết nối";
     vi["status_idle"] = "Trạng thái rảnh";
     vi["status_running"] = "Đang kiểm thử...";
+    vi["status_waiting_nmea"] = "Chờ nhận dữ liệu GNSS...";
     vi["status_testing"] = "Đang test: %1% (%2s/%3s)";
     vi["status_completed"] = "Hoàn thành: Điểm %1/100 (%2)";
     vi["status_aborted"] = "Đã hủy kiểm thử";
@@ -475,9 +487,19 @@ void TranslationManager::initTranslations() {
     vi["metric_fix"] = "Độ ổn định Fix:";
     vi["metric_stability"] = "Độ ổn định tĩnh:";
     vi["metric_rf"] = "Tín hiệu RF & Anten:";
+    vi["metric_cw_suppression"] = "CW Jamming\nIndicator:";
+    vi["metric_noise_per_ms"] = "Mức độ\nnhiễu:";
+    vi["metric_agc_monitor"] = "AGC:";
     vi["metric_serial"] = "Truyền thông RS232:";
     vi["gauge_pending"] = "ĐANG CHỜ";
     vi["gauge_running"] = "ĐANG TEST";
+
+    vi["noise_ideal"] = "lý tưởng";
+    vi["noise_very_clean"] = "rất sạch";
+    vi["noise_normal"] = "bình thường";
+    vi["noise_increased"] = "nhiễu tăng";
+    vi["noise_poor"] = "môi trường RF xấu";
+    vi["noise_tooltip"] = "Mức độ nhiễu (Noise per ms):\n- 0~40: Lý tưởng\n- 40~70: Rất sạch\n- 70~100: Bình thường\n- 100~150: Nhiễu tăng\n- >150: Môi trường RF xấu";
 
     // AnalysisTab - Diagnosis
     vi["diag_report"] = "Báo cáo của hệ thống phân tích chẩn đoán lỗi";
@@ -616,11 +638,11 @@ void TranslationManager::initTranslations() {
     vi["diag_action_system_rf_path_weak"] = "Kiểm tra anten, cáp/đầu nối RF, nguồn cấp cho anten tích cực, mạch phối hợp trở kháng RF, sơ đồ layout mạch RF, hoặc so sánh với thiết bị chuẩn Golden Device.";
 
     vi["diag_cause_high_elevation_weak"] = "Tín hiệu góc ngẩng cao yếu [HIGH_ELEVATION_SIGNAL_WEAK]";
-    vi["diag_evidence_high_elevation_weak"] = "Cường độ C/N0 trung vị của các vệ tinh góc cao >= 60° yếu, chỉ đạt %1 dB-Hz (yêu cầu >= 40 dB-Hz).";
+    vi["diag_evidence_high_elevation_weak"] = "Cường độ C/N0 trung vị của các vệ tinh góc cao >= 60° rất yếu, chỉ đạt %1 dB-Hz, thấp hơn đáng kể so với ngưỡng kỳ vọng của profile hiện tại.";
     vi["diag_action_high_elevation_weak"] = "Kiểm tra tầm nhìn bầu trời trực tiếp phía trên anten. Kiểm tra độ lợi anten và vật cản che khuất đỉnh đầu.";
 
     vi["diag_cause_high_elevation_below_qc"] = "Tín hiệu góc cao dưới mức QC [HIGH_ELEVATION_BELOW_QC_EXPECTATION]";
-    vi["diag_evidence_high_elevation_below_qc"] = "Cường độ C/N0 trung vị của các vệ tinh góc cao >= 60° chỉ đạt %1 dB-Hz, chưa đạt tiêu chuẩn phòng lab nghiêm ngặt (45 dB-Hz).";
+    vi["diag_evidence_high_elevation_below_qc"] = "Cường độ C/N0 trung vị của các vệ tinh góc cao >= 60° chỉ đạt %1 dB-Hz, chưa đạt tiêu chuẩn phòng lab nghiêm ngặt (%2 dB-Hz).";
     vi["diag_action_high_elevation_below_qc"] = "Đảm bảo buồng hấp thụ sóng (shield chamber) tối ưu, hiệu chuẩn bộ phát tín hiệu RF hoặc kiểm tra nguồn nuôi anten tích cực.";
 
     vi["diag_cause_low_elevation_multipath"] = "Nhiễu đa đường góc thấp [LOW_ELEVATION_MULTIPATH_OR_NLOS]";

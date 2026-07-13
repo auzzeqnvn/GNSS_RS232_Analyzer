@@ -74,6 +74,9 @@ bool TestController::startTest() {
         return false;
     }
 
+    // Reset previous device state (e.g., protocol version, RF status)
+    Protocol::ProtocolDispatcher::instance().clearSnapshot();
+
     const auto& s = Config::ConfigManager::instance().settings();
     m_targetSeconds = s.testDurationSeconds;
     m_elapsedSeconds = 0;
@@ -88,15 +91,6 @@ bool TestController::startTest() {
     Analysis::RealtimeAnalyzer::instance().reset();
     Analysis::WindowAnalyzer::instance().reset();
 
-    // Trigger loggers day folders
-    auto snapshot = Protocol::ProtocolDispatcher::instance().currentSnapshot();
-    QString imei = snapshot.device.imei;
-    if (imei == "--" || imei.isEmpty()) {
-        imei = "UNKNOWN_IMEI";
-    }
-    
-    Logging::LoggerManager::instance().startLogging(imei);
-
     // 1. Send read device info command first
     QString dateStr = QDateTime::currentDateTime().toString("ddMMyy");
     QString readCmd = "READ01" + dateStr + "#";
@@ -105,7 +99,7 @@ bool TestController::startTest() {
     // 2. Wait for device info or timeout 5 seconds, then send NMEA activation command.
     m_deviceInfoWaitTimer->start(5000);
 
-    m_phase = TestPhase::Running;
+    m_phase = TestPhase::Starting;
 
     emit testStarted();
     emit phaseChanged(m_phase);
@@ -115,7 +109,7 @@ bool TestController::startTest() {
 }
 
 void TestController::abortTest() {
-    if (m_phase != TestPhase::Running) return;
+    if (m_phase != TestPhase::Running && m_phase != TestPhase::Starting) return;
 
     m_testTimer->stop();
     m_deviceInfoWaitTimer->stop();
@@ -155,9 +149,31 @@ void TestController::handleSnapshotUpdated(const Model::GnssSnapshot& snapshot) 
         const QString vendor = snapshot.gnssModule.vendor.trimmed().toLower();
         const auto& settings = Config::ConfigManager::instance().settings();
         const bool profileAllowsUblox = settings.gnssProfile == "auto" || settings.gnssProfile == "ublox";
-        if (profileAllowsUblox && (vendor.contains("u-blox") || vendor.contains("ublox"))) {
+        const bool isDetectedUblox = vendor.contains("u-blox") || vendor.contains("ublox");
+        const bool forceUblox = settings.gnssProfile == "ublox";
+
+        if (forceUblox || (profileAllowsUblox && isDetectedUblox)) {
             sendUbloxProbeCommands(true);
             m_ubloxPollTimer->start(2000);
+        }
+    }
+
+    if (m_phase == TestPhase::Starting) {
+        if (snapshot.serial.validNmeaCount >= 2) {
+            m_phase = TestPhase::Running;
+            
+            // Trigger loggers day folders
+            QString imei = snapshot.device.imei;
+            if (imei == "--" || imei.isEmpty()) {
+                imei = "UNKNOWN_IMEI";
+            }
+            Logging::LoggerManager::instance().startLogging(imei);
+
+            if (!m_testTimer->isActive()) {
+                m_testTimer->start(1000);
+            }
+
+            emit phaseChanged(m_phase);
         }
     }
 
@@ -207,10 +223,6 @@ void TestController::sendNmeaActivationCommand() {
     sendAutoDetectProbeCommands();
     m_nmeaActivationSent = true;
     m_waitingForDeviceInfo = false;
-
-    if (!m_testTimer->isActive()) {
-        m_testTimer->start(1000);
-    }
 }
 
 void TestController::sendAutoDetectProbeCommands() {
@@ -239,6 +251,11 @@ void TestController::sendAutoDetectProbeCommands() {
         });
     }
 
+    // Also send a binary UBX-MON-VER poll as a probe for u-blox modules in case NMEA is disabled/ignored
+    QTimer::singleShot(probeCommands.size() * probeSpacingMs, this, [this]() {
+        Serial::SerialPortManager::instance().writeBinaryCommand(buildUbxFrame(0x0A, 0x04));
+    });
+
     m_autoDetectProbesSent = true;
 }
 
@@ -251,7 +268,35 @@ void TestController::sendUbloxProbeCommands(bool includeVersionPoll) {
     if (includeVersionPoll) {
         Serial::SerialPortManager::instance().writeBinaryCommand(buildUbxFrame(0x0A, 0x04));
     }
-    Serial::SerialPortManager::instance().writeBinaryCommand(buildUbxFrame(0x0A, 0x38));
+
+    // 1. Enable Interference Monitor (ITFM) for Gen 9 (M9/F9) via UBX-CFG-VALSET (CFG-ITFM-ENABLE)
+    QByteArray valsetPayload;
+    valsetPayload.append((char)0x00); // version
+    valsetPayload.append(0x01);       // layer = RAM
+    valsetPayload.append((char)0x00); // reserved
+    valsetPayload.append((char)0x00); // reserved
+    valsetPayload.append(0x0D);       // keyID LSB
+    valsetPayload.append((char)0x00); // keyID
+    valsetPayload.append(0x41);       // keyID
+    valsetPayload.append(0x10);       // keyID MSB
+    valsetPayload.append(0x01);       // value = true
+    Serial::SerialPortManager::instance().writeBinaryCommand(buildUbxFrame(0x06, 0x8A, valsetPayload));
+
+    // 2. Enable Interference Monitor (ITFM) for Gen 8 (M8) via UBX-CFG-ITFM
+    // Common default payload for enable: bbThreshold=3, cwThreshold=15.
+    QByteArray itfmPayload;
+    itfmPayload.append((char)0xF3); // bb=3, cw=15 (0xF3)
+    itfmPayload.append((char)0x00);
+    itfmPayload.append(0x01);       // enable bit (at offset 2 usually maps to bit 16 or enable flag)
+    itfmPayload.append((char)0x00);
+    itfmPayload.append((char)0x00); // config2 (4 bytes)
+    itfmPayload.append((char)0x00);
+    itfmPayload.append((char)0x00);
+    itfmPayload.append((char)0x00);
+    Serial::SerialPortManager::instance().writeBinaryCommand(buildUbxFrame(0x06, 0x39, itfmPayload));
+
+    Serial::SerialPortManager::instance().writeBinaryCommand(buildUbxFrame(0x0A, 0x38)); // MON-RF (M9/F9)
+    Serial::SerialPortManager::instance().writeBinaryCommand(buildUbxFrame(0x0A, 0x09)); // MON-HW (M8 fallback)
     m_ubloxConfigSent = true;
 }
 

@@ -671,7 +671,8 @@ void DashboardTab::setRunningState(bool /*running*/) {
 
 void DashboardTab::updateControlsState() {
     bool connected = Serial::SerialPortManager::instance().isConnected();
-    bool running = (App::TestController::instance().phase() == App::TestPhase::Running);
+    bool running = (App::TestController::instance().phase() == App::TestPhase::Running || 
+                    App::TestController::instance().phase() == App::TestPhase::Starting);
 
     using Config::TranslationManager;
     const auto& tm = TranslationManager::instance();

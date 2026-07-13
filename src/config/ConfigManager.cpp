@@ -279,6 +279,15 @@ bool ConfigManager::loadConfig(const QString& filePath) {
             m_settings.rfScoring.antennaOpenPenalty =
                 rfScoringObj.value("antenna_open_penalty").toDouble(m_settings.rfScoring.antennaOpenPenalty);
         }
+        if (rfScoringObj.contains("jamming_thresholds") && rfScoringObj.value("jamming_thresholds").isObject()) {
+            QJsonObject threshObj = rfScoringObj.value("jamming_thresholds").toObject();
+            if (threshObj.contains("warning_cw_suppression")) {
+                m_settings.rfScoring.thresholds.warningCwSuppression = threshObj.value("warning_cw_suppression").toInt(m_settings.rfScoring.thresholds.warningCwSuppression);
+            }
+            if (threshObj.contains("critical_cw_suppression")) {
+                m_settings.rfScoring.thresholds.criticalCwSuppression = threshObj.value("critical_cw_suppression").toInt(m_settings.rfScoring.thresholds.criticalCwSuppression);
+            }
+        }
     }
 
     if (root.contains("static_stability") && root.value("static_stability").isObject()) {
@@ -399,6 +408,12 @@ bool ConfigManager::saveConfig(const QString& filePath) {
     rfScoringObj.insert("warning_jamming_penalty", m_settings.rfScoring.warningJammingPenalty);
     rfScoringObj.insert("antenna_short_penalty", m_settings.rfScoring.antennaShortPenalty);
     rfScoringObj.insert("antenna_open_penalty", m_settings.rfScoring.antennaOpenPenalty);
+
+    QJsonObject jammingThresholdsObj;
+    jammingThresholdsObj.insert("warning_cw_suppression", m_settings.rfScoring.thresholds.warningCwSuppression);
+    jammingThresholdsObj.insert("critical_cw_suppression", m_settings.rfScoring.thresholds.criticalCwSuppression);
+    rfScoringObj.insert("jamming_thresholds", jammingThresholdsObj);
+
     root.insert("rf_scoring", rfScoringObj);
 
     // Save advanced C/N0 scoring configuration

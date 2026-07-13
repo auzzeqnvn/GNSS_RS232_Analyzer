@@ -67,11 +67,17 @@ struct FixScoringConfig {
     double outagePenaltyPerSecond = 1.5;
 };
 
+struct RfJammingThresholds {
+    int warningCwSuppression = 40;
+    int criticalCwSuppression = 100;
+};
+
 struct RfScoringConfig {
     double criticalJammingPenalty = 60.0;
     double warningJammingPenalty = 30.0;
     double antennaShortPenalty = 40.0;
     double antennaOpenPenalty = 30.0;
+    RfJammingThresholds thresholds;
 };
 
 struct PiecewisePoint {

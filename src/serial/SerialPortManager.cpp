@@ -73,7 +73,7 @@ bool SerialPortManager::connectPort(const Config::SerialConfig& config) {
     }
 
     // Configure non-blocking serial timeouts
-    COMMTIMEOUTS timeouts = { 0 };
+    COMMTIMEOUTS timeouts = {};
     timeouts.ReadIntervalTimeout = MAXDWORD;
     timeouts.ReadTotalTimeoutMultiplier = 0;
     timeouts.ReadTotalTimeoutConstant = 0;
@@ -88,7 +88,7 @@ bool SerialPortManager::connectPort(const Config::SerialConfig& config) {
     }
 
     // Configure DCB Serial State Link Parameters
-    DCB dcb = { 0 };
+    DCB dcb = {};
     dcb.DCBlength = sizeof(dcb);
     if (!GetCommState(m_hComm, &dcb)) {
         qWarning() << "Failed to get Serial State DCB!";

@@ -128,6 +128,10 @@ void AnalysisTab::setupUI() {
     m_lblValFix = new QLabel("--", this);
     m_lblValStability = new QLabel("--", this);
     m_lblValRf = new QLabel("--", this);
+    m_lblValCwSuppression = new QLabel("--", this);
+    m_lblValNoisePerMs = new QLabel("--", this);
+    m_lblValNoiseRating = new QLabel("", this);
+    m_lblValAgcMonitor = new QLabel("--", this);
     m_lblValSerial = new QLabel("--", this);
 
     m_lblSignalTag = new QLabel(this);
@@ -135,6 +139,9 @@ void AnalysisTab::setupUI() {
     m_lblFixTag = new QLabel(this);
     m_lblStabilityTag = new QLabel(this);
     m_lblRfTag = new QLabel(this);
+    m_lblCwSuppressionTag = new QLabel(this);
+    m_lblNoisePerMsTag = new QLabel(this);
+    m_lblAgcMonitorTag = new QLabel(this);
     m_lblSerialTag = new QLabel(this);
 
     barsGrid->addWidget(m_lblSignalTag, 0, 0);
@@ -157,9 +164,50 @@ void AnalysisTab::setupUI() {
     barsGrid->addWidget(m_progressRf, 4, 1);
     barsGrid->addWidget(m_lblValRf, 4, 2);
 
-    barsGrid->addWidget(m_lblSerialTag, 5, 0);
-    barsGrid->addWidget(m_progressSerial, 5, 1);
-    barsGrid->addWidget(m_lblValSerial, 5, 2);
+    // Row 5: Horizontal Sub-layout with QFrames for CwSuppression, AGC, and Noise
+    QHBoxLayout* rfParamsLay = new QHBoxLayout();
+    rfParamsLay->setContentsMargins(0, 0, 0, 0);
+    rfParamsLay->setSpacing(6);
+
+    // Style value labels to stand out
+    m_lblValCwSuppression->setStyleSheet("font-weight: bold; color: #F3F4F6;");
+    m_lblValAgcMonitor->setStyleSheet("font-weight: bold; color: #F3F4F6;");
+    m_lblValNoisePerMs->setStyleSheet("font-weight: bold; color: #F3F4F6;");
+
+    // Frame 1: CW Jamming Indicator
+    QFrame* frameCw = new QFrame(this);
+    frameCw->setStyleSheet("QFrame { background-color: #101524; border: 1px solid #26354D; border-radius: 4px; } QLabel { border: none; }");
+    QHBoxLayout* layCw = new QHBoxLayout(frameCw);
+    layCw->setContentsMargins(8, 4, 8, 4);
+    layCw->addWidget(m_lblCwSuppressionTag);
+    layCw->addWidget(m_lblValCwSuppression, 0, Qt::AlignRight | Qt::AlignVCenter);
+    rfParamsLay->addWidget(frameCw, 2);
+
+    // Frame 2: AGC
+    QFrame* frameAgc = new QFrame(this);
+    frameAgc->setStyleSheet("QFrame { background-color: #101524; border: 1px solid #26354D; border-radius: 4px; } QLabel { border: none; }");
+    QHBoxLayout* layAgc = new QHBoxLayout(frameAgc);
+    layAgc->setContentsMargins(8, 4, 8, 4);
+    layAgc->addWidget(m_lblAgcMonitorTag);
+    layAgc->addWidget(m_lblValAgcMonitor, 0, Qt::AlignRight | Qt::AlignVCenter);
+    rfParamsLay->addWidget(frameAgc, 1);
+
+    // Frame 3: Noise Level
+    QFrame* frameNoise = new QFrame(this);
+    frameNoise->setStyleSheet("QFrame { background-color: #101524; border: 1px solid #26354D; border-radius: 4px; } QLabel { border: none; }");
+    QHBoxLayout* layNoise = new QHBoxLayout(frameNoise);
+    layNoise->setContentsMargins(8, 4, 8, 4);
+    layNoise->addWidget(m_lblNoisePerMsTag);
+    layNoise->addWidget(m_lblValNoisePerMs, 0, Qt::AlignRight | Qt::AlignVCenter);
+    layNoise->addWidget(m_lblValNoiseRating, 0, Qt::AlignRight | Qt::AlignVCenter);
+    rfParamsLay->addWidget(frameNoise, 2);
+
+    barsGrid->addLayout(rfParamsLay, 5, 0, 1, 3);
+
+    // Row 6: RS232 Serial
+    barsGrid->addWidget(m_lblSerialTag, 6, 0);
+    barsGrid->addWidget(m_progressSerial, 6, 1);
+    barsGrid->addWidget(m_lblValSerial, 6, 2);
 
     scoreLay->addLayout(barsGrid);
     leftCol->addWidget(m_scoreBox);
@@ -274,7 +322,16 @@ void AnalysisTab::retranslateUi() {
     m_lblFixTag->setText(tm.translate("metric_fix"));
     m_lblStabilityTag->setText(tm.translate("metric_stability"));
     m_lblRfTag->setText(tm.translate("metric_rf"));
+    m_lblCwSuppressionTag->setText(tm.translate("metric_cw_suppression"));
+    m_lblNoisePerMsTag->setText(tm.translate("metric_noise_per_ms"));
+    m_lblAgcMonitorTag->setText(tm.translate("metric_agc_monitor"));
     m_lblSerialTag->setText(tm.translate("metric_serial"));
+
+    // Set/update tooltips
+    QString noiseTooltip = tm.translate("noise_tooltip");
+    m_lblNoisePerMsTag->setToolTip(noiseTooltip);
+    m_lblValNoisePerMs->setToolTip(noiseTooltip);
+    m_lblValNoiseRating->setToolTip(noiseTooltip);
 
     m_diagBox->setTitle(tm.translate("diag_report"));
 
@@ -316,10 +373,16 @@ void AnalysisTab::reset() {
         bar->setValue(0);
     }
     
-    QVector<QLabel*> labels = {m_lblValSignal, m_lblValAccuracy, m_lblValFix, m_lblValStability, m_lblValRf, m_lblValSerial};
+    QVector<QLabel*> labels = {
+        m_lblValSignal, m_lblValAccuracy, m_lblValFix, m_lblValStability,
+        m_lblValRf, m_lblValCwSuppression, m_lblValNoisePerMs, m_lblValNoiseRating,
+        m_lblValAgcMonitor, m_lblValSerial
+    };
     for (auto* lbl : labels) {
-        lbl->setText("--");
+        lbl->setText(lbl == m_lblValNoiseRating ? "" : "--");
+        lbl->setToolTip("");
     }
+    m_lblNoisePerMsTag->setToolTip("");
 
     m_lblDiagCause->setText(tm.translate("diag_cause").arg(tm.translate("diag_cause_none")));
     m_lblDiagCause->setStyleSheet("font-weight: bold; font-size: 13px; color: #3B82F6;");
@@ -333,7 +396,8 @@ void AnalysisTab::reset() {
 
 void AnalysisTab::updateLiveScores(const Model::ScoreResult& scores) {
     using Config::TranslationManager;
-    m_gauge->setScore(scores.overall, TranslationManager::instance().translate("gauge_running"));
+    const auto& tm = TranslationManager::instance();
+    m_gauge->setScore(scores.overall, tm.translate("gauge_running"));
 
     m_progressSignal->setValue(static_cast<int>(scores.signal));
     m_lblValSignal->setText(QString::number(scores.signal, 'f', 0));
@@ -349,26 +413,72 @@ void AnalysisTab::updateLiveScores(const Model::ScoreResult& scores) {
 
     const auto& s = Config::ConfigManager::instance().settings();
     bool enableRf = true;
+    auto snapshot = Protocol::ProtocolDispatcher::instance().currentSnapshot();
+    
+    // Check if we actually received any RF/HW packet
+    bool hasRfData = (snapshot.rf.jammingState != Model::JammingState::Unknown) || 
+                     (snapshot.rf.antennaStatus != Model::AntennaStatus::Unknown) ||
+                     (snapshot.rf.noisePerMs > 0);
+
     if (s.gnssProfile == "nmea_only") {
         enableRf = false;
     } else if (s.gnssProfile == "auto") {
-        auto snapshot = Protocol::ProtocolDispatcher::instance().currentSnapshot();
         QString vendor = snapshot.gnssModule.vendor.toLower();
-        if (vendor.contains("ublox") || vendor.contains("quectel")) {
-            enableRf = true;
+        if (vendor.contains("u-blox") || vendor.contains("ublox") || vendor.contains("quectel")) {
+            enableRf = hasRfData;
         } else {
             enableRf = false;
         }
     } else if (s.gnssProfile == "ublox" || s.gnssProfile == "quectel") {
-        enableRf = true;
+        enableRf = hasRfData;
     }
 
     if (!enableRf) {
         m_progressRf->setValue(0);
         m_lblValRf->setText("--");
+        m_lblValCwSuppression->setText("--");
+        m_lblValNoisePerMs->setText("--");
+        m_lblValNoiseRating->setText("");
+        m_lblValAgcMonitor->setText("--");
     } else {
         m_progressRf->setValue(static_cast<int>(scores.rf));
         m_lblValRf->setText(QString::number(scores.rf, 'f', 0));
+        
+        // CW Jamming Indicator as percentage
+        int cwPercent = (snapshot.rf.cwSuppression * 100) / 255;
+        m_lblValCwSuppression->setText(QString("%1%").arg(cwPercent));
+
+        // Noise Level with explanation and tooltip
+        QString noiseDesc;
+        QString noiseColor = "#F3F4F6"; // default
+        if (snapshot.rf.noisePerMs <= 40) {
+            noiseDesc = tm.translate("noise_ideal");
+            noiseColor = "#10B981"; // Green
+        } else if (snapshot.rf.noisePerMs <= 70) {
+            noiseDesc = tm.translate("noise_very_clean");
+            noiseColor = "#10B981"; // Green
+        } else if (snapshot.rf.noisePerMs <= 100) {
+            noiseDesc = tm.translate("noise_normal");
+            noiseColor = "#3B82F6"; // Blue
+        } else if (snapshot.rf.noisePerMs <= 150) {
+            noiseDesc = tm.translate("noise_increased");
+            noiseColor = "#F59E0B"; // Orange
+        } else {
+            noiseDesc = tm.translate("noise_poor");
+            noiseColor = "#EF4444"; // Red
+        }
+        m_lblValNoisePerMs->setText(QString::number(snapshot.rf.noisePerMs));
+        m_lblValNoiseRating->setText(QString("(%1)").arg(noiseDesc));
+        m_lblValNoiseRating->setStyleSheet(QString("font-weight: bold; color: %1;").arg(noiseColor));
+
+        // Tooltip for Noise Level
+        QString noiseTooltip = tm.translate("noise_tooltip");
+        m_lblValNoisePerMs->setToolTip(noiseTooltip);
+        m_lblNoisePerMsTag->setToolTip(noiseTooltip);
+        m_lblValNoiseRating->setToolTip(noiseTooltip);
+
+        // AGC Monitor as percentage
+        m_lblValAgcMonitor->setText(QString("%1%").arg(snapshot.rf.agcMonitor));
     }
 
     m_progressSerial->setValue(static_cast<int>(scores.serial));
@@ -422,13 +532,7 @@ void AnalysisTab::handleEventOccurred(const Analysis::EventLogRecord& ev) {
     m_eventTable->setItem(row, 1, new QTableWidgetItem(ev.type));
     m_eventTable->setItem(row, 2, new QTableWidgetItem(ev.severity));
     
-    using Config::TranslationManager;
-    QString localizedMessage = TranslationManager::instance().translate("ev_" + ev.type);
-    if (localizedMessage.isEmpty() || localizedMessage == ("ev_" + ev.type)) {
-        localizedMessage = ev.message;
-    }
-
-    auto* msgItem = new QTableWidgetItem(localizedMessage);
+    auto* msgItem = new QTableWidgetItem(ev.message);
     if (ev.severity == "CRITICAL") {
         msgItem->setForeground(QBrush(QColor("#EF4444")));
     } else if (ev.severity == "WARNING") {
@@ -484,6 +588,9 @@ void AnalysisTab::handleExportCsvClicked() {
         stream << "Fix Stability," << m_lblValFix->text() << "\n";
         stream << "Static Stability," << m_lblValStability->text() << "\n";
         stream << "RF & Antenna," << m_lblValRf->text() << "\n";
+        stream << "CW Jamming Indicator," << m_lblValCwSuppression->text() << "\n";
+        stream << "Noise Level," << m_lblValNoisePerMs->text() << " " << m_lblValNoiseRating->text() << "\n";
+        stream << "AGC Monitor," << m_lblValAgcMonitor->text() << "\n";
         stream << "RS232 Serial," << m_lblValSerial->text() << "\n";
         
         stream << "Overall Score," << m_progressSignal->value() << "\n";

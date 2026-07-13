@@ -10,6 +10,7 @@ namespace GnssAnalyzer::App {
 
 enum class TestPhase {
     Idle,
+    Starting,
     Running,
     Completed,
     Aborted

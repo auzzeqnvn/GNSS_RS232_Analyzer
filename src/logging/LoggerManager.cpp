@@ -242,6 +242,9 @@ void LoggerManager::writeSummaryLog(const Model::ScoreResult& scores, const Mode
     QJsonObject rf;
     rf.insert("jamming_warning_count", a.rfWarningCount());
     rf.insert("jamming_critical_count", a.rfCriticalCount());
+    rf.insert("noise_per_ms", snapshot.rf.noisePerMs);
+    rf.insert("cw_suppression", snapshot.rf.cwSuppression);
+    rf.insert("agc_monitor", snapshot.rf.agcMonitor);
     rf.insert("antenna_status", snapshot.rf.antennaStatus == Model::AntennaStatus::Normal ? "Normal" :
                                 snapshot.rf.antennaStatus == Model::AntennaStatus::Open ? "Open" :
                                 snapshot.rf.antennaStatus == Model::AntennaStatus::Short ? "Short" : "Unknown");
