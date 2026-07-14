@@ -8,6 +8,11 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
+#include <termios.h>
+#include <errno.h>
 #endif
 
 namespace GnssAnalyzer::Serial {
@@ -47,6 +52,8 @@ private:
 
 #ifdef Q_OS_WIN
     HANDLE m_hComm = INVALID_HANDLE_VALUE;
+#else
+    int m_fd = -1;
 #endif
     QTimer* m_pollTimer = nullptr;
 

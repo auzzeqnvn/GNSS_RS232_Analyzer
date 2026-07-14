@@ -78,6 +78,7 @@ private:
     int m_noFixDurationSeconds = 0;
     QDateTime m_outageStart;
     bool m_wasFixValid = true;
+    bool m_isFixStateInitialized = false;
 
     // RF / Antenna stats
     int m_rfWarningCount = 0;

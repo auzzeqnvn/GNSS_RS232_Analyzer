@@ -37,6 +37,7 @@ void RealtimeAnalyzer::reset() {
     m_noFixDurationSeconds = 0;
     m_outageStart = QDateTime();
     m_wasFixValid = true;
+    m_isFixStateInitialized = false;
 
     m_rfWarningCount = 0;
     m_rfCriticalCount = 0;
@@ -103,50 +104,53 @@ void RealtimeAnalyzer::processSnapshot(const Model::GnssSnapshot& snapshot) {
     }
 
     // 2. Lock Transition Monitoring
-    if (m_totalSamples == 1) {
-        m_wasFixValid = snapshot.fixState.fixValid;
-    }
-
-    if (snapshot.fixState.fixValid != m_wasFixValid) {
-        using Config::TranslationManager;
-        const auto& tm = TranslationManager::instance();
-        if (!snapshot.fixState.fixValid) {
-            m_outageStart = QDateTime::currentDateTime();
-            m_fixLossCount++;
-
-            QString fixTypeStr = (snapshot.fixState.fixType == Model::FixType::NoFix) ? "No Fix" : "Dead Reckoning";
-            QString fixTypeStrVi = (snapshot.fixState.fixType == Model::FixType::NoFix) ? "Không có Fix" : "Chế độ Dead Reckoning";
-            QString msg = tm.currentLanguage() == "VI"
-                ? QString("Mất định vị GNSS. (Chế độ Fix: %1, Vệ tinh sử dụng: %2)").arg(fixTypeStrVi).arg(snapshot.fixState.svsUsed)
-                : QString("GNSS position lock lost. (Fix Type: %1, Satellites used: %2)").arg(fixTypeStr).arg(snapshot.fixState.svsUsed);
-            addEvent("FIX_LOST", "WARNING", msg);
-        } else {
-            if (m_outageStart.isValid()) {
-                int outageSec = m_outageStart.secsTo(QDateTime::currentDateTime());
-                m_longestOutageSeconds = std::max(m_longestOutageSeconds, outageSec);
-                m_outageStart = QDateTime();
-            }
-
-            QString fixTypeStr;
-            if (snapshot.fixState.fixType == Model::FixType::Fix2D) fixTypeStr = "2D Fix";
-            else if (snapshot.fixState.fixType == Model::FixType::Fix3D) fixTypeStr = "3D Fix";
-            else if (snapshot.fixState.fixType == Model::FixType::TimeOnly) fixTypeStr = "Time Only";
-            else fixTypeStr = "Dead Reckoning";
-
-            QString fixTypeStrVi;
-            if (snapshot.fixState.fixType == Model::FixType::Fix2D) fixTypeStrVi = "Fix 2D";
-            else if (snapshot.fixState.fixType == Model::FixType::Fix3D) fixTypeStrVi = "Fix 3D";
-            else if (snapshot.fixState.fixType == Model::FixType::TimeOnly) fixTypeStrVi = "Chỉ thời gian";
-            else fixTypeStrVi = "Chế độ Dead Reckoning";
-
-            QString msg = tm.currentLanguage() == "VI"
-                ? QString("Khôi phục định vị GNSS. (Chế độ Fix: %1, Vệ tinh sử dụng: %2, HDOP: %3)")
-                    .arg(fixTypeStrVi).arg(snapshot.fixState.svsUsed).arg(snapshot.fixState.hdop, 0, 'f', 2)
-                : QString("GNSS position lock restored. (Fix Type: %1, Satellites used: %2, HDOP: %3)")
-                    .arg(fixTypeStr).arg(snapshot.fixState.svsUsed).arg(snapshot.fixState.hdop, 0, 'f', 2);
-            addEvent("FIX_RECOVERED", "INFO", msg);
+    if (snapshot.fixState.fixType != Model::FixType::Unknown) {
+        if (!m_isFixStateInitialized) {
+            m_wasFixValid = snapshot.fixState.fixValid;
+            m_isFixStateInitialized = true;
         }
-        m_wasFixValid = snapshot.fixState.fixValid;
+
+        if (snapshot.fixState.fixValid != m_wasFixValid) {
+            using Config::TranslationManager;
+            const auto& tm = TranslationManager::instance();
+            if (!snapshot.fixState.fixValid) {
+                m_outageStart = QDateTime::currentDateTime();
+                m_fixLossCount++;
+
+                QString fixTypeStr = (snapshot.fixState.fixType == Model::FixType::NoFix) ? "No Fix" : "Dead Reckoning";
+                QString fixTypeStrVi = (snapshot.fixState.fixType == Model::FixType::NoFix) ? "Không có Fix" : "Chế độ Dead Reckoning";
+                QString msg = tm.currentLanguage() == "VI"
+                    ? QString("Mất định vị GNSS. (Chế độ Fix: %1, Vệ tinh sử dụng: %2)").arg(fixTypeStrVi).arg(snapshot.fixState.svsUsed)
+                    : QString("GNSS position lock lost. (Fix Type: %1, Satellites used: %2)").arg(fixTypeStr).arg(snapshot.fixState.svsUsed);
+                addEvent("FIX_LOST", "WARNING", msg);
+            } else {
+                if (m_outageStart.isValid()) {
+                    int outageSec = m_outageStart.secsTo(QDateTime::currentDateTime());
+                    m_longestOutageSeconds = std::max(m_longestOutageSeconds, outageSec);
+                    m_outageStart = QDateTime();
+                }
+
+                QString fixTypeStr;
+                if (snapshot.fixState.fixType == Model::FixType::Fix2D) fixTypeStr = "2D Fix";
+                else if (snapshot.fixState.fixType == Model::FixType::Fix3D) fixTypeStr = "3D Fix";
+                else if (snapshot.fixState.fixType == Model::FixType::TimeOnly) fixTypeStr = "Time Only";
+                else fixTypeStr = "Dead Reckoning";
+
+                QString fixTypeStrVi;
+                if (snapshot.fixState.fixType == Model::FixType::Fix2D) fixTypeStrVi = "Fix 2D";
+                else if (snapshot.fixState.fixType == Model::FixType::Fix3D) fixTypeStrVi = "Fix 3D";
+                else if (snapshot.fixState.fixType == Model::FixType::TimeOnly) fixTypeStrVi = "Chỉ thời gian";
+                else fixTypeStrVi = "Chế độ Dead Reckoning";
+
+                QString msg = tm.currentLanguage() == "VI"
+                    ? QString("Khôi phục định vị GNSS. (Chế độ Fix: %1, Vệ tinh sử dụng: %2, HDOP: %3)")
+                        .arg(fixTypeStrVi).arg(snapshot.fixState.svsUsed).arg(snapshot.fixState.hdop, 0, 'f', 2)
+                    : QString("GNSS position lock restored. (Fix Type: %1, Satellites used: %2, HDOP: %3)")
+                        .arg(fixTypeStr).arg(snapshot.fixState.svsUsed).arg(snapshot.fixState.hdop, 0, 'f', 2);
+                addEvent("FIX_RECOVERED", "INFO", msg);
+            }
+            m_wasFixValid = snapshot.fixState.fixValid;
+        }
     }
 
     if (!snapshot.fixState.fixValid) {

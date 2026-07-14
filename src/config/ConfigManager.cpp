@@ -78,21 +78,25 @@ void ConfigManager::resetToDefaults() {
 bool ConfigManager::loadConfig(const QString& filePath) {
     QString path = filePath.isEmpty() ? getDefaultConfigPath() : filePath;
     QFile file(path);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        qWarning() << "Could not open config file for reading:" << path << ". Using defaults.";
-        return false;
-    }
+    bool exists = file.exists();
+    if (!exists) {
+        qWarning() << "Config file does not exist. Generating default config at:" << path;
+        resetToDefaults();
+        saveConfig(path);
+    } else {
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            qWarning() << "Could not open config file for reading:" << path << ". Using defaults.";
+            resetToDefaults();
+        } else {
+            QByteArray data = file.readAll();
+            file.close();
 
-    QByteArray data = file.readAll();
-    file.close();
-
-    QJsonDocument doc = QJsonDocument::fromJson(data);
-    if (doc.isNull() || !doc.isObject()) {
-        qWarning() << "Config file format is invalid JSON. Using defaults.";
-        return false;
-    }
-
-    QJsonObject root = doc.object();
+            QJsonDocument doc = QJsonDocument::fromJson(data);
+            if (doc.isNull() || !doc.isObject()) {
+                qWarning() << "Config file format is invalid JSON. Using defaults.";
+                resetToDefaults();
+            } else {
+                QJsonObject root = doc.object();
 
     // Parse general configs
     if (root.contains("gnss_profile")) m_settings.gnssProfile = root.value("gnss_profile").toString();
@@ -312,9 +316,14 @@ bool ConfigManager::loadConfig(const QString& filePath) {
         if (weatherObj.contains("cloudy_db")) m_settings.weatherAttenuation.cloudyDb = weatherObj.value("cloudy_db").toDouble(1.5);
         if (weatherObj.contains("rain_db")) m_settings.weatherAttenuation.rainDb = weatherObj.value("rain_db").toDouble(3.0);
     }
+            }
+        }
+    }
     
     // Always force unselected on load
     m_settings.activeWeatherAttenuationDb = -1.0;
+
+    ensureDirectoriesAndGuides();
 
     return true;
 }
@@ -497,6 +506,70 @@ bool ConfigManager::saveConfig(const QString& filePath) {
     file.close();
 
     return true;
+}
+
+void ConfigManager::ensureDirectoriesAndGuides() {
+    QDir appDir(QCoreApplication::applicationDirPath());
+
+    // Create logs structure
+    QStringList dirs = {
+        m_settings.logPaths.rawDir,
+        m_settings.logPaths.summaryDir,
+        m_settings.logPaths.windowsDir,
+        m_settings.logPaths.eventsDir
+    };
+    for (const auto& dirPath : dirs) {
+        QDir d = QDir::isRelativePath(dirPath) ? QDir(appDir.filePath(dirPath)) : QDir(dirPath);
+        if (!d.exists()) {
+            d.mkpath(".");
+        }
+    }
+
+    // Write user_guide_en.txt
+    QString guideEnPath = appDir.filePath("user_guide_en.txt");
+    if (!QFile::exists(guideEnPath)) {
+        QFile file(guideEnPath);
+        if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            QString content = 
+                "# GNSS RS232 Analyzer User Guide\n\n"
+                "## 1. Connect Device\n"
+                "* Select the COM port and appropriate Baudrate for your GNSS device.\n"
+                "* Select the default command profile (Auto Detect or NMEA Only).\n"
+                "* Click **Connect COM** to start communication.\n\n"
+                "## 2. Testing\n"
+                "* Choose the default test duration (1, 2, or 5 minutes).\n"
+                "* Click **Start Test** to initiate the signal evaluation process.\n"
+                "* You can click **Abort Test** at any time.\n\n"
+                "## 3. Analysis & Diagnosis Reports\n"
+                "* Switch to the **Analysis & Reports** tab to see detailed C/N0 charts and static position stability.\n"
+                "* View diagnosis reports for suspected hardware or software faults.\n";
+            file.write(content.toUtf8());
+            file.close();
+        }
+    }
+
+    // Write user_guide_vi.txt
+    QString guideViPath = appDir.filePath("user_guide_vi.txt");
+    if (!QFile::exists(guideViPath)) {
+        QFile file(guideViPath);
+        if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            QString content = 
+                "# Hướng dẫn sử dụng GNSS RS232 Analyzer\n\n"
+                "## 1. Kết nối thiết bị\n"
+                "* Chọn cổng COM mặc định và tốc độ Baudrate phù hợp với thiết bị GNSS của bạn.\n"
+                "* Chọn cấu hình cấu lệnh phù hợp (Auto Detect hoặc NMEA Only).\n"
+                "* Nhấn nút **Kết nối COM** để bắt đầu giao tiếp.\n\n"
+                "## 2. Kiểm thử thiết bị\n"
+                "* Chọn thời gian test mặc định (1 phút, 2 phút hoặc 5 phút).\n"
+                "* Nhấn nút **Bắt đầu Test** để khởi chạy quá trình đánh giá chất lượng tín hiệu.\n"
+                "* Bạn có thể nhấn **Hủy Test** bất cứ lúc nào nếu cần.\n\n"
+                "## 3. Xem báo cáo & Chẩn đoán lỗi\n"
+                "* Chuyển qua tab **Analysis & Reports** để xem chi tiết biểu đồ C/N0, độ ổn định vị trí tĩnh.\n"
+                "* Xem báo cáo chẩn đoán sự cố phần cứng/phần mềm ở góc dưới của tab phân tích.\n";
+            file.write(content.toUtf8());
+            file.close();
+        }
+    }
 }
 
 } // namespace GnssAnalyzer::Config

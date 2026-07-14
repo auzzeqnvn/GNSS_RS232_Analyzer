@@ -1,5 +1,6 @@
 #include "serial/SerialPortManager.h"
 #include <QDebug>
+#include <QDir>
 
 namespace GnssAnalyzer::Serial {
 
@@ -44,6 +45,15 @@ QStringList SerialPortManager::availablePorts() const {
             }
         }
         RegCloseKey(hKey);
+    }
+#else
+    // Scan standard serial ports on Linux/Unix systems
+    QDir devDir("/dev");
+    QStringList filters;
+    filters << "ttyUSB*" << "ttyACM*" << "ttyS*" << "ttyAMA*";
+    QStringList files = devDir.entryList(filters, QDir::System);
+    for (const QString& file : files) {
+        ports.append("/dev/" + file);
     }
 #endif
 
@@ -146,8 +156,100 @@ bool SerialPortManager::connectPort(const Config::SerialConfig& config) {
     emit connectionStatusChanged(m_connected, false);
     return true;
 #else
-    qWarning() << "Serial port connections are only supported on Windows OS environments!";
-    return false;
+    m_fd = ::open(config.portName.toUtf8().constData(), O_RDWR | O_NOCTTY | O_NDELAY | O_CLOEXEC);
+    if (m_fd < 0) {
+        qWarning() << "Failed to open serial port:" << config.portName << "Error:" << errno;
+        return false;
+    }
+
+    // Set non-blocking mode
+    ::fcntl(m_fd, F_SETFL, FNDELAY);
+
+    struct termios options = {};
+    if (::tcgetattr(m_fd, &options) != 0) {
+        qWarning() << "Failed to get Serial State termios options! Error:" << errno;
+        ::close(m_fd);
+        m_fd = -1;
+        return false;
+    }
+
+    // Baudrate mapping
+    speed_t speed = B115200;
+    switch (config.baudRate) {
+        case 4800:   speed = B4800; break;
+        case 9600:   speed = B9600; break;
+        case 19200:  speed = B19200; break;
+        case 38400:  speed = B38400; break;
+        case 57600:  speed = B57600; break;
+        case 115200: speed = B115200; break;
+        case 230400: speed = B230400; break;
+        default:     speed = B115200; break;
+    }
+    ::cfsetispeed(&options, speed);
+    ::cfsetospeed(&options, speed);
+
+    // DataBits mapping
+    options.c_cflag &= ~CSIZE;
+    if (config.dataBits == 7) {
+        options.c_cflag |= CS7;
+    } else {
+        options.c_cflag |= CS8;
+    }
+
+    // Parity mapping
+    if (config.parity == "Odd") {
+        options.c_cflag |= PARENB;
+        options.c_cflag |= PARODD;
+    } else if (config.parity == "Even") {
+        options.c_cflag |= PARENB;
+        options.c_cflag &= ~PARODD;
+    } else {
+        options.c_cflag &= ~PARENB;
+    }
+
+    // StopBits mapping
+    if (config.stopBits == 2) {
+        options.c_cflag |= CSTOPB;
+    } else {
+        options.c_cflag &= ~CSTOPB;
+    }
+
+    // Flow Control mapping
+    if (config.flowControl == "Hardware") {
+        options.c_cflag |= CRTSCTS;
+    } else {
+        options.c_cflag &= ~CRTSCTS;
+    }
+
+    // Enable receiver & set local mode
+    options.c_cflag |= (CLOCAL | CREAD);
+
+    // Raw mode inputs/outputs setup (prevent processing carriage returns, echo, etc.)
+    options.c_lflag &= ~(ICANON | ECHO | ECHOE | ISIG);
+    options.c_oflag &= ~OPOST;
+    options.c_iflag &= ~(IXON | IXOFF | IXANY);
+    if (config.flowControl == "Software") {
+        options.c_iflag |= (IXON | IXOFF);
+    }
+    options.c_iflag &= ~(IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL);
+
+    if (::tcsetattr(m_fd, TCSANOW, &options) != 0) {
+        qWarning() << "Failed to apply termios configurations! Error:" << errno;
+        ::close(m_fd);
+        m_fd = -1;
+        return false;
+    }
+
+    m_connected = true;
+
+    // Flush any pending bytes in buffer queues
+    ::tcflush(m_fd, TCIOFLUSH);
+
+    // Start non-blocking polling timer every 25 milliseconds
+    m_pollTimer->start(25);
+
+    emit connectionStatusChanged(m_connected, false);
+    return true;
 #endif
 }
 
@@ -159,6 +261,11 @@ void SerialPortManager::disconnectPort() {
     if (m_hComm != INVALID_HANDLE_VALUE) {
         CloseHandle(m_hComm);
         m_hComm = INVALID_HANDLE_VALUE;
+    }
+#else
+    if (m_fd >= 0) {
+        ::close(m_fd);
+        m_fd = -1;
     }
 #endif
 
@@ -185,6 +292,10 @@ void SerialPortManager::writeCommand(const QString& command) {
         DWORD bytesWritten = 0;
         WriteFile(m_hComm, data.constData(), data.size(), &bytesWritten, NULL);
     }
+#else
+    if (m_fd >= 0) {
+        ::write(m_fd, data.constData(), data.size());
+    }
 #endif
 
     emit rawBytesLogged(data, false);
@@ -200,6 +311,10 @@ void SerialPortManager::writeBinaryCommand(const QByteArray& command) {
     if (m_hComm != INVALID_HANDLE_VALUE) {
         DWORD bytesWritten = 0;
         WriteFile(m_hComm, command.constData(), static_cast<DWORD>(command.size()), &bytesWritten, NULL);
+    }
+#else
+    if (m_fd >= 0) {
+        ::write(m_fd, command.constData(), command.size());
     }
 #endif
 
@@ -236,6 +351,26 @@ void SerialPortManager::handlePollRead() {
             m_stats.overrunErrorCount++;
             emit statsUpdated(m_stats);
             disconnectPort(); // Disconnect immediately to stop the polling timer and prevent freeze loops
+        }
+    }
+#else
+    if (m_fd < 0) return;
+
+    char buffer[512];
+    int bytesRead = ::read(m_fd, buffer, sizeof(buffer) - 1);
+    if (bytesRead > 0) {
+        m_stats.rxBytes += bytesRead;
+        QByteArray rawData(buffer, bytesRead);
+        m_rxBuffer.append(rawData);
+        extractBufferedPackets();
+
+        emit statsUpdated(m_stats);
+    } else if (bytesRead < 0) {
+        if (errno != EAGAIN && errno != EWOULDBLOCK) {
+            qWarning() << "POSIX read failed! Error:" << errno << ". Disconnecting port.";
+            m_stats.overrunErrorCount++;
+            emit statsUpdated(m_stats);
+            disconnectPort();
         }
     }
 #endif

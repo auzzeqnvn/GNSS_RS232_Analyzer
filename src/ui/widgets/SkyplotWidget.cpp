@@ -91,29 +91,37 @@ void SkyplotWidget::paintEvent(QPaintEvent* /*event*/) {
         int satX = static_cast<int>(centerX + r * qSin(azimuthRad));
         int satY = static_cast<int>(centerY - r * qCos(azimuthRad));
 
-        // Determine color by C/N0
+        // Determine color
         QColor satColor;
-        if (sat.cno >= 38.0) {
-            satColor = QColor("#10B981"); // Green (Strong)
-        } else if (sat.cno >= 28.0) {
-            satColor = QColor("#F59E0B"); // Orange/Yellow (Normal)
+        if (sat.usedInFix) {
+            if (sat.cno >= 38.0) {
+                satColor = QColor("#10B981"); // Green (Strong)
+            } else if (sat.cno >= 28.0) {
+                satColor = QColor("#F59E0B"); // Orange/Yellow (Normal)
+            } else {
+                satColor = QColor("#EF4444"); // Red (Weak)
+            }
         } else {
-            satColor = QColor("#EF4444"); // Red (Weak)
+            satColor = QColor("#6B7280"); // Gray (Unused)
         }
 
         // Draw dot
         painter.setBrush(satColor);
         if (sat.usedInFix) {
-            painter.setPen(QPen(QColor("#FFFFFF"), 2)); // Solid white border for used in fix
+            painter.setPen(QPen(QColor("#FFFFFF"), 1.5)); // Solid white border for used in fix
         } else {
-            painter.setPen(QPen(QColor("#4B5563"), 1, Qt::DotLine)); // Dashed gray border for tracked only
+            painter.setPen(QPen(QColor("#4B5563"), 1, Qt::SolidLine)); // Solid dark gray border for unused
         }
 
         int dotRadius = 7;
         painter.drawEllipse(QPoint(satX, satY), dotRadius, dotRadius);
 
         // Draw text label: SV ID (e.g., G12, R5, E3)
-        painter.setPen(QColor("#F3F4F6"));
+        if (sat.usedInFix) {
+            painter.setPen(QColor("#F3F4F6")); // Bright white for used
+        } else {
+            painter.setPen(QColor("#9CA3AF")); // Dimmer gray for unused
+        }
         font.setPointSize(7);
         font.setBold(true);
         painter.setFont(font);

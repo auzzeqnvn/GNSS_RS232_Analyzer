@@ -2,6 +2,19 @@
 
 All notable changes to the GNSS RS232 Quality Analyzer project are documented in this file.
 
+## [1.1.1] - 2026-07-14
+
+### Added
+- **Auto-setup Directories & Configs**: Added automatic generation of `config.json` with defaults, log subfolders (`logs/raw`, `logs/events`, `logs/windows`, `logs/summary`), and user guide files (`user_guide_en.txt`, `user_guide_vi.txt`) on first launch to ensure portability on other machines.
+- **Cross-platform Linux Support**: Implemented POSIX termios serial port communications (`open`, `tcgetattr`, `tcsetattr`, `read`, `write`, `close`) in `SerialPortManager`, allowing the app to list, connect, and receive serial telemetry on Linux (such as Linux Mint).
+
+### Fixed
+- **Startup False FIX_RECOVERED Alarm**: Delayed transition event monitoring (for `FIX_LOST` / `FIX_RECOVERED`) until the first actual fix status (GGA/RMC) is parsed. This resolves the false startup recovery warning indicating Dead Reckoning mode with 0 satellites.
+
+### Changed
+- **Skyplot Satellite Color Mapping**: Active satellites (used in fix) are colored based on their signal strength (C/N0), while unused satellites and their labels are drawn in a dimmed gray color to highlight only participating satellites.
+- **Portable Distribution Updated**: Re-packaged `GNSS_RS232_Analyzer_Portable.exe` with the latest changes.
+
 ## [1.1.0] - 2026-07-13
 
 ### Added

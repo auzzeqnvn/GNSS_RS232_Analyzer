@@ -245,6 +245,7 @@ private:
     ConfigManager& operator=(const ConfigManager&) = delete;
 
     QString getDefaultConfigPath() const;
+    void ensureDirectoriesAndGuides();
 
     AppSettings m_settings;
 };
