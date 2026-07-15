@@ -1,6 +1,7 @@
 #include "serial/SerialPortManager.h"
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 
 namespace GnssAnalyzer::Serial {
 
@@ -53,7 +54,9 @@ QStringList SerialPortManager::availablePorts() const {
     filters << "ttyUSB*" << "ttyACM*" << "ttyS*" << "ttyAMA*";
     QStringList files = devDir.entryList(filters, QDir::System);
     for (const QString& file : files) {
-        ports.append("/dev/" + file);
+        if (QFileInfo::exists("/sys/class/tty/" + file + "/device")) {
+            ports.append("/dev/" + file);
+        }
     }
 #endif
 
