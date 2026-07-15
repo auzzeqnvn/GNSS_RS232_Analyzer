@@ -55,6 +55,11 @@ TestController::TestController() {
         sendUbloxProbeCommands(false);
     });
     
+    m_autoDetectTimer = new QTimer(this);
+    connect(m_autoDetectTimer, &QTimer::timeout, this, [this]() {
+        sendAutoDetectProbeCommands();
+    });
+    
     // Connect Protocol snapshot updates
     connect(&Protocol::ProtocolDispatcher::instance(), &Protocol::ProtocolDispatcher::snapshotUpdated,
             this, &TestController::handleSnapshotUpdated);
@@ -86,10 +91,16 @@ bool TestController::startTest() {
     m_autoDetectProbesSent = false;
     m_ubloxConfigSent = false;
     m_ubloxPollTimer->stop();
+    if (m_autoDetectTimer) {
+        m_autoDetectTimer->stop();
+    }
 
     // Reset analyzers
     Analysis::RealtimeAnalyzer::instance().reset();
     Analysis::WindowAnalyzer::instance().reset();
+
+    // Start logging immediately with a temporary identifier
+    Logging::LoggerManager::instance().startLogging("PENDING");
 
     // 1. Send read device info command first
     QString dateStr = QDateTime::currentDateTime().toString("ddMMyy");
@@ -114,6 +125,9 @@ void TestController::abortTest() {
     m_testTimer->stop();
     m_deviceInfoWaitTimer->stop();
     m_ubloxPollTimer->stop();
+    if (m_autoDetectTimer) {
+        m_autoDetectTimer->stop();
+    }
     Logging::LoggerManager::instance().stopLogging();
 
     m_phase = TestPhase::Aborted;
@@ -162,12 +176,22 @@ void TestController::handleSnapshotUpdated(const Model::GnssSnapshot& snapshot) 
         if (snapshot.serial.validNmeaCount >= 2) {
             m_phase = TestPhase::Running;
             
-            // Trigger loggers day folders
+            // Rename log file using the detected IMEI if available, otherwise default to UNKNOWN_IMEI
             QString imei = snapshot.device.imei;
-            if (imei == "--" || imei.isEmpty()) {
-                imei = "UNKNOWN_IMEI";
+            if (imei != "--" && !imei.isEmpty()) {
+                Logging::LoggerManager::instance().updateLogIdentity(imei);
+            } else {
+                Logging::LoggerManager::instance().updateLogIdentity("UNKNOWN_IMEI");
             }
-            Logging::LoggerManager::instance().startLogging(imei);
+
+            // Start periodic auto-detection timer if profile is auto and vendor is not yet detected
+            const auto& settings = Config::ConfigManager::instance().settings();
+            if (settings.gnssProfile == "auto" && (snapshot.gnssModule.vendor == "--" || snapshot.gnssModule.vendor.isEmpty())) {
+                sendAutoDetectProbeCommands(); // send immediately
+                if (m_autoDetectTimer) {
+                    m_autoDetectTimer->start(3000); // repeat every 3 seconds
+                }
+            }
 
             if (!m_testTimer->isActive()) {
                 m_testTimer->start(1000);
@@ -191,6 +215,16 @@ void TestController::finishTest() {
     m_testTimer->stop();
     m_deviceInfoWaitTimer->stop();
     m_ubloxPollTimer->stop();
+    if (m_autoDetectTimer) {
+        m_autoDetectTimer->stop();
+    }
+
+    // Finalize log identity if still pending
+    QString imei = Protocol::ProtocolDispatcher::instance().currentSnapshot().device.imei;
+    if (imei == "--" || imei.isEmpty()) {
+        imei = "UNKNOWN_IMEI";
+    }
+    Logging::LoggerManager::instance().updateLogIdentity(imei);
 
     // Calculate final scores
     Model::ScoreResult scores = Scoring::ScoringEngine::instance().calculateFinalScores();
@@ -226,12 +260,14 @@ void TestController::sendNmeaActivationCommand() {
 }
 
 void TestController::sendAutoDetectProbeCommands() {
-    if (m_autoDetectProbesSent) {
-        return;
-    }
-
     const auto& s = Config::ConfigManager::instance().settings();
-    if (s.gnssProfile != "auto") {
+    const auto& snapshot = Protocol::ProtocolDispatcher::instance().currentSnapshot();
+    const QString vendor = snapshot.gnssModule.vendor.trimmed();
+
+    if (s.gnssProfile != "auto" || (vendor != "--" && !vendor.isEmpty())) {
+        if (m_autoDetectTimer && m_autoDetectTimer->isActive()) {
+            m_autoDetectTimer->stop();
+        }
         return;
     }
 

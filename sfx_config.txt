@@ -1,0 +1,5 @@
+;!@Install@!UTF-8!
+Title="GNSS RS232 Analyzer Portable"
+BeginPrompt="Bạn có muốn giải nén và chạy phần mềm GNSS RS232 Analyzer không?"
+RunProgram="GNSS_RS232_Analyzer.exe"
+;!@InstallEnd@!

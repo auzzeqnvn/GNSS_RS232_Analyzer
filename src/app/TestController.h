@@ -49,6 +49,7 @@ private:
     QTimer* m_testTimer = nullptr;
     QTimer* m_deviceInfoWaitTimer = nullptr;
     QTimer* m_ubloxPollTimer = nullptr;
+    QTimer* m_autoDetectTimer = nullptr;
     int m_elapsedSeconds = 0;
     int m_targetSeconds = 120;
     

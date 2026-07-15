@@ -27,6 +27,8 @@ public slots:
     void handleWindowAdded(const Model::WindowSummary& window);
     void handleSnapshotUpdated(const Model::GnssSnapshot& snapshot);
 
+    void updateLogIdentity(const QString& imei);
+
 private:
     LoggerManager();
     ~LoggerManager();
@@ -51,7 +53,6 @@ private:
     // Helpers
     QString getLogPath(const QString& configDir, const QString& ext) const;
     void ensureDirExists(const QString& dirPath) const;
-    void updateLogIdentity(const QString& imei);
 };
 
 } // namespace GnssAnalyzer::Logging
