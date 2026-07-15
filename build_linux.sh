@@ -10,7 +10,7 @@ if [ -f /etc/debian_version ]; then
     REQUIRED_PKGS=("build-essential" "cmake" "qt6-base-dev" "qt6-serialport-dev")
     MISSING_PKGS=()
     for pkg in "${REQUIRED_PKGS[@]}"; do
-        if ! dpkg -l | grep -q "^ii  $pkg "; then
+        if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "ok installed"; then
             MISSING_PKGS+=("$pkg")
         fi
     done
