@@ -63,6 +63,12 @@ cd dist_linux
 
 2. Đóng gói thư mục phân phối `dist_linux`:
    ```bash
-   # Tạo file .desktop và icon đại diện trong dist_linux trước khi chạy lệnh đóng gói
-   linuxdeployqt dist_linux/GNSS_RS232_Analyzer -appimage -show-logging
+   # Xóa file desktop cũ bị lỗi (nếu có) để tạo mới
+   rm -f dist_linux/default.desktop
+
+   # Chạy lại script build_linux.sh để tự động sinh file desktop chuẩn
+   ./build_linux.sh
+
+   # Tiến hành đóng gói AppImage
+   linuxdeployqt dist_linux/GNSS_RS232_Analyzer -appimage -unsupported-allow-new-glibc -no-translations -qmake=/usr/bin/qmake6
    ```

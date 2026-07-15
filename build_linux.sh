@@ -59,6 +59,17 @@ elif [ -f dist/config.json ]; then
     cp dist/config.json dist_linux/config.json
 fi
 
+# Generate a basic desktop entry file required by linuxdeployqt
+echo "=== 4. Creating desktop entry file ==="
+cat <<EOF > dist_linux/default.desktop
+[Desktop Entry]
+Type=Application
+Name=GNSS RS232 Analyzer
+Exec=GNSS_RS232_Analyzer
+Icon=default
+Categories=Utility;Development;
+EOF
+
 echo "=== Build Completed Successfully! ==="
 echo "You can find the runnable binary and configuration files inside 'dist_linux/' directory."
 echo "To run the application:"
