@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QCoreApplication>
 #include <QDebug>
+#include <QFileInfo>
 
 namespace GnssAnalyzer::Logging {
 
@@ -40,7 +41,14 @@ QString LoggerManager::getLogPath(const QString& configDir, const QString& ext) 
     // Resolve absolute path or application folder path
     QString root = configDir;
     if (QDir::isRelativePath(root)) {
-        root = QDir(QCoreApplication::applicationDirPath()).filePath(root);
+        QString appDirPath = qEnvironmentVariable("APPIMAGE");
+        if (!appDirPath.isEmpty()) {
+            QFileInfo info(appDirPath);
+            appDirPath = info.absolutePath();
+        } else {
+            appDirPath = QCoreApplication::applicationDirPath();
+        }
+        root = QDir(appDirPath).filePath(root);
     }
     
     QString dayFolder = QDir(root).filePath(m_dateStr);

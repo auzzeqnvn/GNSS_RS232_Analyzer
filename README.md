@@ -450,6 +450,7 @@ Score weights are user-configurable in Settings and auto-normalized by the engin
 
 ## Build Instructions
 
+### Windows (MSVC / MinGW)
 **Prerequisites:**
 - Windows 10/11 (x64)
 - Qt 6.5+ (Core + Widgets)
@@ -469,12 +470,48 @@ build/Release/GNSS_RS232_Analyzer.exe
 
 The CMake configuration copies `user_guide_vi.txt` and `user_guide_en.txt` to the build directory automatically.
 
+### Linux (Debian / Ubuntu / Mint)
+**Prerequisites:**
+- Qt 6.5+ (qt6-base-dev, qt6-serialport-dev)
+- CMake >= 3.24
+- GCC/G++ supporting C++20
+
+We provide an automated script [build_linux.sh](file:///d:/OneDrive%20-%20vlvnz/Mydata/GPS%20test%20-%20RS232/build_linux.sh) to compile and assemble the distribution folder:
+
+```bash
+# Make script executable
+chmod +x build_linux.sh
+
+# Run compilation
+./build_linux.sh
+```
+
+The outputs will be compiled and organized into `dist_linux/`.
+
+### AppImage Packaging (Linux)
+To package the application as a standalone executable (`.AppImage`) for other Linux machines:
+1. Download `linuxdeployqt`:
+   ```bash
+   wget https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage
+   chmod +x linuxdeployqt-continuous-x86_64.AppImage
+   sudo mv linuxdeployqt-continuous-x86_64.AppImage /usr/local/bin/linuxdeployqt
+   ```
+2. Build the distribution folder and package:
+   ```bash
+   # Re-generate desktop entry
+   rm -f dist_linux/default.desktop
+   ./build_linux.sh
+   
+   # Package AppImage
+   linuxdeployqt dist_linux/GNSS_RS232_Analyzer -appimage -unsupported-allow-new-glibc -no-translations -qmake=/usr/bin/qmake6
+   ```
+
 ---
 
 ## Usage Guide
 
-1. **Connect** the GNSS device to a Windows COM port
-2. Select the COM port and baud rate (default 115200) in the Dashboard tab
+1. **Connect** the GNSS device to a COM/TTY port
+2. Select the port and baud rate (default 115200) in the Dashboard tab
 3. Click **Connect**
 4. Optionally click **Get Device Info** to pre-read the device IMEI
 5. Configure the test profile (`auto` recommended) and duration (default 120 s)
@@ -489,9 +526,13 @@ The CMake configuration copies `user_guide_vi.txt` and `user_guide_en.txt` to th
 
 ---
 
-## Logging Output
+## Logging & Configuration Output
 
-All logs are saved under the configured directories (default: `logs/` relative to the application directory). Log filenames include the device IMEI and a timestamp.
+All logs are saved under the configured directories. Log filenames include the device IMEI and a timestamp.
+
+### Path Resolution & Portability (including AppImage)
+* **Standard execution**: Relative paths (such as the default `logs/` directory and `config.json`) are resolved relative to the folder containing the application binary (`QCoreApplication::applicationDirPath()`).
+* **AppImage execution (Linux)**: Because an AppImage mounts to a read-only filesystem under `/tmp/.mount_XXXXXX/`, relative files cannot be written there. The application automatically detects if it is running within an AppImage (via the `APPIMAGE` environment variable) and resolves relative log paths and the `config.json` file **directly in the directory containing the `.AppImage` file**. This allows true portability with zero configuration.
 
 **Example log directory structure:**
 ```

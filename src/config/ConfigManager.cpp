@@ -4,10 +4,20 @@
 #include <QJsonValue>
 #include <QJsonArray>
 #include <QDebug>
+#include <QFileInfo>
 
 namespace GnssAnalyzer::Config {
 
 namespace {
+
+QString getAppDirPath() {
+    QString appImagePath = qEnvironmentVariable("APPIMAGE");
+    if (!appImagePath.isEmpty()) {
+        QFileInfo info(appImagePath);
+        return info.absolutePath();
+    }
+    return QCoreApplication::applicationDirPath();
+}
 
 StaticStabilityProfile staticStabilityProfileFromJson(const QJsonObject& obj, const StaticStabilityProfile& fallback) {
     StaticStabilityProfile profile = fallback;
@@ -68,7 +78,7 @@ ConfigManager::ConfigManager() {
 }
 
 QString ConfigManager::getDefaultConfigPath() const {
-    return QDir(QCoreApplication::applicationDirPath()).filePath("config.json");
+    return QDir(getAppDirPath()).filePath("config.json");
 }
 
 void ConfigManager::resetToDefaults() {
@@ -509,7 +519,7 @@ bool ConfigManager::saveConfig(const QString& filePath) {
 }
 
 void ConfigManager::ensureDirectoriesAndGuides() {
-    QDir appDir(QCoreApplication::applicationDirPath());
+    QDir appDir(getAppDirPath());
 
     // Create logs structure
     QStringList dirs = {
