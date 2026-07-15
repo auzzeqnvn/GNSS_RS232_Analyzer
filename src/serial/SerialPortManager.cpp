@@ -294,7 +294,10 @@ void SerialPortManager::writeCommand(const QString& command) {
     }
 #else
     if (m_fd >= 0) {
-        ::write(m_fd, data.constData(), data.size());
+        ssize_t written = ::write(m_fd, data.constData(), data.size());
+        if (written < 0) {
+            qWarning() << "Failed to write data to serial port, error:" << errno;
+        }
     }
 #endif
 
@@ -314,7 +317,10 @@ void SerialPortManager::writeBinaryCommand(const QByteArray& command) {
     }
 #else
     if (m_fd >= 0) {
-        ::write(m_fd, command.constData(), command.size());
+        ssize_t written = ::write(m_fd, command.constData(), command.size());
+        if (written < 0) {
+            qWarning() << "Failed to write binary data to serial port, error:" << errno;
+        }
     }
 #endif
 
