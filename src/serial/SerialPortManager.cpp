@@ -3,6 +3,11 @@
 #include <QDir>
 #include <QFileInfo>
 
+#ifndef Q_OS_WIN
+#include <sys/ioctl.h>
+#include <linux/serial.h>
+#endif
+
 namespace GnssAnalyzer::Serial {
 
 SerialPortManager& SerialPortManager::instance() {
@@ -54,8 +59,23 @@ QStringList SerialPortManager::availablePorts() const {
     filters << "ttyUSB*" << "ttyACM*" << "ttyS*" << "ttyAMA*";
     QStringList files = devDir.entryList(filters, QDir::System);
     for (const QString& file : files) {
-        if (QFileInfo::exists("/sys/class/tty/" + file + "/device")) {
-            ports.append("/dev/" + file);
+        if (file.startsWith("ttyS")) {
+            // For ttyS* (standard PC serial ports), verify that a physical UART chip is present.
+            int fd = ::open(("/dev/" + file).toLocal8Bit().constData(), O_RDWR | O_NONBLOCK | O_NOCTTY);
+            if (fd >= 0) {
+                struct serial_struct serinfo;
+                if (::ioctl(fd, TIOCGSERIAL, &serinfo) == 0) {
+                    if (serinfo.type != PORT_UNKNOWN) {
+                        ports.append("/dev/" + file);
+                    }
+                }
+                ::close(fd);
+            }
+        } else {
+            // For dynamically created physical devices (ttyUSB*, ttyACM*, ttyAMA*), trust sysfs device symlink.
+            if (QFileInfo::exists("/sys/class/tty/" + file + "/device")) {
+                ports.append("/dev/" + file);
+            }
         }
     }
 #endif
