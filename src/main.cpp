@@ -5,7 +5,7 @@
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("GNSS RS232 Quality Analyzer");
-    app.setApplicationVersion("1.0.0");
+    app.setApplicationVersion("1.2.0");
     app.setOrganizationName("VCS");
 
     // Load active configuration settings

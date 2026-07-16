@@ -1,6 +1,6 @@
 # GNSS RS232 Quality Analyzer
 
-**Version 1.0.0** — Desktop application (C++20 / Qt 6) for automated GNSS signal quality testing and analysis in manufacturing/QC environments.
+**Version 1.2.0** — Desktop application (C++20 / Qt 5) for automated GNSS signal quality testing and analysis in manufacturing/QC environments.
 
 ---
 
@@ -46,7 +46,7 @@ The application is designed for factory floor use: one operator, one device, one
 - **Structured logging** — raw bytes, NMEA events, window summaries, final report
 - **Bilingual UI** — Vietnamese and English, runtime-switchable
 - **Configurable** — all thresholds, weights, and paths persisted in JSON (`config.json`)
-- **Portable** — single `.exe` with no external runtime dependencies beyond Qt 6
+- **Portable** — single `.exe` with no external runtime dependencies beyond Qt 5 (with native Windows 7 64-bit support)
 
 ---
 
@@ -450,22 +450,22 @@ Score weights are user-configurable in Settings and auto-normalized by the engin
 
 ## Build Instructions
 
-### Windows (MSVC / MinGW)
+### Windows (MinGW)
 **Prerequisites:**
-- Windows 10/11 (x64)
-- Qt 6.5+ (Core + Widgets)
+- Windows 7/10/11 (x64)
+- Qt 5.15.2 (Core + Widgets)
 - CMake >= 3.24
-- MSVC 2022 or MinGW-w64
+- MinGW 8.1.0 (64-bit)
 
 ```bash
-# Configure (Release)
-cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+# Configure (Release) using MinGW 8.1.0
+cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="C:/Qt/5.15.2/mingw81_64" -DCMAKE_CXX_COMPILER="C:/Qt/Tools/mingw810_64/bin/g++.exe" -DCMAKE_C_COMPILER="C:/Qt/Tools/mingw810_64/bin/gcc.exe" -DCMAKE_MAKE_PROGRAM="C:/Qt/Tools/mingw810_64/bin/mingw32-make.exe"
 
 # Build
 cmake --build build --config Release
 
 # Output binary
-build/Release/GNSS_RS232_Analyzer.exe
+build/GNSS_RS232_Analyzer.exe
 ```
 
 The CMake configuration copies `user_guide_vi.txt` and `user_guide_en.txt` to the build directory automatically.

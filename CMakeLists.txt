@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(GNSS_RS232_Analyzer
-    VERSION 1.0.0
+    VERSION 1.2.0
     DESCRIPTION "Desktop C++/Qt 6 application for GNSS RS232 quality analysis in manufacturing testing"
     LANGUAGES CXX
 )
@@ -16,14 +16,11 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-# Find Qt 6 libraries
-find_package(Qt6 REQUIRED COMPONENTS
+# Find Qt 5 libraries
+find_package(Qt5 REQUIRED COMPONENTS
     Core
     Widgets
 )
-
-# Standard setup helper for resources/assets
-qt_standard_project_setup()
 
 # Define project include directories
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -87,8 +84,8 @@ add_executable(GNSS_RS232_Analyzer WIN32
 
 # Link libraries
 target_link_libraries(GNSS_RS232_Analyzer PRIVATE
-    Qt6::Core
-    Qt6::Widgets
+    Qt5::Core
+    Qt5::Widgets
 )
 
 # Enable compiler warnings
