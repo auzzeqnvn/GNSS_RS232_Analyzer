@@ -7,7 +7,7 @@ set -e
 echo "=== 1. Checking Build Dependencies ==="
 if [ -f /etc/debian_version ]; then
     echo "Detected Debian/Ubuntu-based system. Checking required packages..."
-    REQUIRED_PKGS=("build-essential" "cmake" "qt6-base-dev" "qt6-serialport-dev")
+    REQUIRED_PKGS=("build-essential" "cmake" "qtbase5-dev")
     MISSING_PKGS=()
     for pkg in "${REQUIRED_PKGS[@]}"; do
         if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "ok installed"; then
@@ -21,10 +21,10 @@ if [ -f /etc/debian_version ]; then
         echo "  sudo apt update && sudo apt install -y ${MISSING_PKGS[*]}"
         exit 1
     else
-        echo "All compiler and Qt 6 dependencies are present."
+        echo "All compiler and Qt 5 dependencies are present."
     fi
 else
-    echo "Non-Debian system detected. Please ensure g++, cmake, qt6-base, and qt6-serialport packages are installed."
+    echo "Non-Debian system detected. Please ensure g++, cmake, and qtbase5 packages are installed."
 fi
 
 echo "=== 2. Compiling the Application ==="
