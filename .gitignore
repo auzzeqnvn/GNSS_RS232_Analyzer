@@ -86,3 +86,10 @@ GNSS_RS232_Analyzer.zip
 
 # --- Local Agents Context ---
 .agents/
+
+# --- Design & Planning Documents ---
+bo_sung_elevation_cno_stability_diagnosis_gnss.md
+ke_hoach_phan_mem_rs232_gnss.md
+thiet_ke_chi_tiet_low_level_rs232_gnss_analyzer.md
+thiet_ke_tong_the_rs232_gnss_analyzer.md
+win7_compatibility_options.md
