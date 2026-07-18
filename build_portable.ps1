@@ -9,7 +9,9 @@ if (Test-Path $aboutTabPath) {
     $content = Get-Content $aboutTabPath
     $dateStr = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     # Replace the force rebuild comment line
-    $content = $content -replace "// Force rebuild for version 1\.2\.0 time update.*", "// Force rebuild for version 1.2.0 time update - $dateStr"
+    $content = $content -replace "// Force rebuild for version 1\.2\.1 time update.*", "// Force rebuild for version 1.2.1 time update - $dateStr"
+    # Replace the actual text display value
+    $content = $content -replace 'm_timeValue->setText\(QString\("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}"\)\);', ('m_timeValue->setText(QString("' + $dateStr + '"));')
     Set-Content $aboutTabPath $content
 }
 
@@ -38,7 +40,7 @@ Write-Host "3. Cleaning and deploying latest files to the dist folder..." -Foreg
 if (Test-Path "dist") {
     Remove-Item "dist" -Recurse -Force -ErrorAction SilentlyContinue
 }
-New-Item -ItemType Directory -Path "dist" | Out-Null
+New-Item -ItemType Directory -Path "dist" -Force | Out-Null
 
 Copy-Item "build/GNSS_RS232_Analyzer.exe" "dist/GNSS_RS232_Analyzer.exe" -Force
 if (-not (Test-Path "build/config.json") -and (Test-Path "backup/config.json")) {
@@ -49,6 +51,7 @@ if (Test-Path "build/config.json") {
 }
 Copy-Item "user_guide_en.txt" "dist/user_guide_en.txt" -Force -ErrorAction SilentlyContinue
 Copy-Item "user_guide_vi.txt" "dist/user_guide_vi.txt" -Force -ErrorAction SilentlyContinue
+Copy-Item "fuzzy.json" "dist/fuzzy.json" -Force -ErrorAction SilentlyContinue
 
 Write-Host "Running windeployqt from Qt 5.15.2..." -ForegroundColor Cyan
 $env:PATH = "C:\Qt\5.15.2\mingw81_64\bin;" + $env:PATH
@@ -63,7 +66,7 @@ if (Test-Path $temp7z) {
 }
 
 # Compress files inside dist/ directly into temp_dist.7z
-& $zipPath a -t7z -mx=9 $temp7z .\dist\*
+& $zipPath a -t7z -mx=1 $temp7z .\dist\*
 
 Write-Host "6. Creating the self-extracting portable executable using standard 7z.sfx..." -ForegroundColor Cyan
 $sfxModule = "C:\Program Files\7-Zip\7z.sfx"

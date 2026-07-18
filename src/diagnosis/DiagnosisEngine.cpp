@@ -1,9 +1,11 @@
 #include "diagnosis/DiagnosisEngine.h"
+#include "diagnosis/FuzzyEngine.h"
 #include "analysis/RealtimeAnalyzer.h"
 #include "protocol/ProtocolDispatcher.h"
 #include "config/TranslationManager.h"
 #include <QDebug>
 #include <QStringList>
+#include <cmath>
 
 namespace GnssAnalyzer::Diagnosis {
 
@@ -172,6 +174,69 @@ Model::DiagnosisResult DiagnosisEngine::runDiagnosis(const Model::ScoreResult& s
     double weatherOffset = s.activeWeatherAttenuationDb;
     if (weatherOffset < 0.0) weatherOffset = 0.0;
     double adjustedExpected = expectedHighElevCno - weatherOffset;
+
+    // --- Fuzzy Engine Evaluation ---
+    FuzzyInputs finputs;
+    double totalHighCnoSum = 0.0;
+    QVector<double> lowElevCnos;
+    for (const auto& sat : lastSnap.satellites) {
+        if (sat.cno > 0.0) {
+            if (sat.elevation > 30.0) totalHighCnoSum += sat.cno;
+            if (sat.elevation < 20.0) lowElevCnos.append(sat.cno);
+        }
+    }
+    finputs.cn0_high = (highElevCount > 0) ? (totalHighCnoSum / highElevCount) : 0.0;
+    if (lowElevCnos.size() > 1) {
+        double lowSum = 0.0;
+        for (double c : lowElevCnos) lowSum += c;
+        double lowMean = lowSum / lowElevCnos.size();
+        double varSum = 0.0;
+        for (double c : lowElevCnos) varSum += (c - lowMean) * (c - lowMean);
+        finputs.cn0_var_low = std::sqrt(varSum / lowElevCnos.size());
+    }
+    
+    finputs.cn0_drop = 45.0 - finputs.cn0_high; 
+    if (finputs.cn0_drop < 0) finputs.cn0_drop = 0.0;
+    finputs.sat_used = lastSnap.fixState.svsUsed;
+    finputs.hdop = lastSnap.fixState.hdop;
+    finputs.agc_dev = (lastSnap.rf.agcMonitor - 4096.0) / 4096.0;
+    finputs.cw = lastSnap.rf.cwSuppression;
+    finputs.noise_dev = lastSnap.rf.noisePerMs - 100.0;
+    
+    if (lastSnap.rf.antennaStatus == Model::AntennaStatus::Open) finputs.aStatus = "Open";
+    else if (lastSnap.rf.antennaStatus == Model::AntennaStatus::Short) finputs.aStatus = "Short";
+    
+    FuzzyResult fres = FuzzyEngine::instance().evaluate(finputs);
+    
+    diag.fuzzyAntennaHealth = fres.antenna_health;
+    diag.fuzzyPositionQuality = fres.position_quality;
+    diag.fuzzyExternalInterference = fres.external_interf;
+    diag.fuzzyModuleHealth = fres.module_health;
+    
+    auto translateFuzzyValue = [&](const QString& val) -> QString {
+        if (val == "Good") return tm.translate("fuzzy_val_good");
+        if (val == "Suspect") return tm.translate("fuzzy_val_suspect");
+        if (val == "Fault") return tm.translate("fuzzy_val_fault");
+        if (val == "Poor") return tm.translate("fuzzy_val_poor");
+        if (val == "Marginal") return tm.translate("fuzzy_val_marginal");
+        if (val == "Severe") return tm.translate("fuzzy_val_severe");
+        if (val == "Moderate") return tm.translate("fuzzy_val_moderate");
+        if (val == "None") return tm.translate("fuzzy_val_none");
+        if (val == "Indeterminate") return tm.translate("fuzzy_val_indeterminate");
+        if (val == "Indeterminate (masked by interference)") return tm.translate("fuzzy_val_masked");
+        if (val == "N/A (No dummy load)") return tm.translate("fuzzy_val_na_dummy");
+        if (val == "Tắt nguồn nhiễu (sạc tẩu/dashcam) rồi đo lại.") return tm.translate("fuzzy_hint_turn_off");
+        return val;
+    };
+    
+    evidenceLines << tm.translate("fuzzy_diag_header");
+    evidenceLines << tm.translate("fuzzy_antenna_health").arg(translateFuzzyValue(fres.antenna_health));
+    evidenceLines << tm.translate("fuzzy_position_quality").arg(translateFuzzyValue(fres.position_quality));
+    evidenceLines << tm.translate("fuzzy_external_interf").arg(translateFuzzyValue(fres.external_interf));
+    if (!fres.hint.isEmpty()) {
+        evidenceLines << tm.translate("fuzzy_hint").arg(translateFuzzyValue(fres.hint));
+    }
+    evidenceLines << "----------------------------------------";
 
     // --- Sequentially evaluate Diagnostic Rules ---
 

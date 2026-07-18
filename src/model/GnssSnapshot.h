@@ -161,6 +161,12 @@ struct DiagnosisResult {
     QString evidence = "No data gathered.";
     QString action = "No action required.";
     QString result = "PENDING"; // EXCELLENT, GOOD, FAIR, POOR, FAIL
+    
+    // Fuzzy Logic Results
+    QString fuzzyAntennaHealth = "Indeterminate";
+    QString fuzzyPositionQuality = "Indeterminate";
+    QString fuzzyExternalInterference = "Indeterminate";
+    QString fuzzyModuleHealth = "Indeterminate";
 };
 
 // --- Overall System Snapshot ---

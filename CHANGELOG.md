@@ -2,6 +2,37 @@
 
 All notable changes to the GNSS RS232 Quality Analyzer project are documented in this file.
 
+## [1.2.1] - 2026-07-18
+
+### Added
+- **Dynamic Localization in JSON Logs**: Fuzzy logic diagnosis results saved inside the dynamic summary JSON logs (`\logs\summary\[date]\`) are now fully translated to the currently selected application language.
+- **Robust Path Resolution for `fuzzy.json`**: Implemented fallback loading in `FuzzyEngine` that looks first in the application's executable directory and then falls back to the current working directory, ensuring the config nạp successfully inside portable executions.
+- **Build Copy Step for `fuzzy.json`**: Added automatic copying of `fuzzy.json` from the workspace root into the `dist` folder on every build.
+
+### Changed
+- **Control Dashboard Cleanup**: Removed the Baudrate configuration from the main Dashboard Tab; the serial connection now reads the Baudrate directly from the Config Tab's active settings.
+- **Config Tab Refactoring**: Removed the COM Port dropdown selection from the Config Tab to avoid duplicate parameter settings, maintaining it exclusively on the Dashboard.
+
+### Fixed
+- **UI Table Alternating Row Colors**: Styled `alternate-background-color: #151B2C` and `QTableWidget::item { color: #F3F4F6; }` to resolve the white block cell bug in `m_elevationTable` and `m_windowTable`.
+- **UI Table Redundant Vertical Headers**: Hidden redundant row-number vertical headers in `m_windowTable` and `m_eventTable`, and styled `QTableCornerButton` to dark theme to eliminate native white borders.
+- **Checkbox Visibility**: Added `QCheckBox { color: #F3F4F6; }` CSS styling to make the "Kiểm thử vị trí tĩnh" checkbox description text clearly visible on dark backgrounds.
+- **7-Zip Memory Allocation Error**: Lowered the compression level to `-mx=1` in `build_portable.ps1` to prevent out-of-memory errors inside restricted sandbox environments.
+
+## [1.2.0] - 2026-07-17
+
+### Added
+- **Fuzzy Logic Diagnosis Engine**: Implemented `FuzzyEngine` (C++) parsing `fuzzy.json` membership coordinates (triangular/trapezoidal) to evaluate:
+  - Antenna Health
+  - Position Quality
+  - External Interference
+  - Module Health
+- **Fuzzy Diagnostic Log Fields**: Added fuzzy logic diagnosis metrics as structured values inside output JSON files.
+- **Jamming Gating**: Integrated automatic masking of antenna and position diagnostics when external interference is evaluated as `Severe` to prevent false positives.
+- **Vietnamese Translation for Fuzzy Outputs**: Added translation maps in `TranslationManager` to localize all fuzzy logic outputs.
+- **Self-Extracting Portable Packaging**: Configured `build_portable.ps1` to automatically create a Win7-compatible portable `.exe` with a custom Vietnamese confirmation dialog, hidden console window, and automatic synchronization of `config.json`.
+- **Automatic Build Timestamp**: Each build automatically updates the About Tab's build time text in `YYYY-MM-DD HH:mm:ss` format.
+
 ## [1.1.1] - 2026-07-14
 
 ### Added

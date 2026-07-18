@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(GNSS_RS232_Analyzer
-    VERSION 1.2.0
+    VERSION 1.2.1
     DESCRIPTION "Desktop C++/Qt 6 application for GNSS RS232 quality analysis in manufacturing testing"
     LANGUAGES CXX
 )
@@ -45,6 +45,7 @@ set(SOURCES
     src/scoring/ScoringEngine.cpp
     src/scoring/CnoScoreCalculator.cpp
     src/diagnosis/DiagnosisEngine.cpp
+    src/diagnosis/FuzzyEngine.cpp
     src/logging/LoggerManager.cpp
     src/config/ConfigManager.cpp
     src/config/TranslationManager.cpp

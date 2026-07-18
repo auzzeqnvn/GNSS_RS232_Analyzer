@@ -65,7 +65,7 @@ void TranslationManager::initTranslations() {
     en["about_email_label"] = "Email:";
     en["about_email_value"] = "nguyentiendungqnvn@gmail.com";
     en["about_version_label"] = "Version:";
-    en["about_version_value"] = "1.2.0";
+    en["about_version_value"] = "1.2.1";
     en["about_time_label"] = "Time:";
     en["about_copyright_label"] = "Copyright:";
     en["about_copyright_value"] = "Copyright (c) 2026 Dung Nguyen. All rights reserved.";
@@ -316,6 +316,25 @@ void TranslationManager::initTranslations() {
     en["diag_evidence_system_rf_path_weak"] = "Severe signal attenuation across multiple constellations. Average C/N0 is %1 dB-Hz, and high-elevation C/N0 is below target.";
     en["diag_action_system_rf_path_weak"] = "Check antenna, RF cable/connectors, active antenna power supply, RF matching circuit, layout, and compare with a Golden Device.";
 
+    // Fuzzy logic translations
+    en["fuzzy_diag_header"] = "--- Fuzzy Logic Diagnosis ---";
+    en["fuzzy_antenna_health"] = "Antenna Health: %1";
+    en["fuzzy_position_quality"] = "Position Quality: %1";
+    en["fuzzy_external_interf"] = "External Interference: %1";
+    en["fuzzy_hint"] = "Hint: %1";
+    en["fuzzy_val_good"] = "Good";
+    en["fuzzy_val_suspect"] = "Suspect";
+    en["fuzzy_val_fault"] = "Fault";
+    en["fuzzy_val_poor"] = "Poor";
+    en["fuzzy_val_marginal"] = "Marginal";
+    en["fuzzy_val_severe"] = "Severe";
+    en["fuzzy_val_moderate"] = "Moderate";
+    en["fuzzy_val_none"] = "None";
+    en["fuzzy_val_indeterminate"] = "Indeterminate";
+    en["fuzzy_val_masked"] = "Indeterminate (masked by interference)";
+    en["fuzzy_val_na_dummy"] = "N/A (No dummy load)";
+    en["fuzzy_hint_turn_off"] = "Turn off interference sources (charger/dashcam) and re-test.";
+
     en["diag_cause_high_elevation_weak"] = "High Elevation Signal Weak [HIGH_ELEVATION_SIGNAL_WEAK]";
     en["diag_evidence_high_elevation_weak"] = "Median C/N0 of satellites with elevation >= 60\u00b0 is only %1 dB-Hz, well below the expected threshold for the active profile.";
     en["diag_action_high_elevation_weak"] = "Inspect sky visibility directly above the antenna. Check antenna gain specifications and potential direct overhead shielding.";
@@ -386,7 +405,7 @@ void TranslationManager::initTranslations() {
     vi["about_email_label"] = "Email:";
     vi["about_email_value"] = "nguyentiendungqnvn@gmail.com";
     vi["about_version_label"] = "Phiên bản:";
-    vi["about_version_value"] = "1.2.0";
+    vi["about_version_value"] = "1.2.1";
     vi["about_time_label"] = "Thời gian:";
     vi["about_copyright_label"] = "Thông tin bản quyền:";
     vi["about_copyright_value"] = "Ban quyen (c) 2026 Dung Nguyen. Bao luu moi quyen.";
@@ -636,6 +655,25 @@ void TranslationManager::initTranslations() {
     vi["diag_cause_system_rf_path_weak"] = "Đường truyền RF hệ thống yếu [SYSTEM_RF_PATH_WEAK]";
     vi["diag_evidence_system_rf_path_weak"] = "Tín hiệu bị suy hao mạnh trên nhiều hệ vệ tinh/dải tần. C/N0 trung bình %1 dB-Hz, mức tín hiệu góc cao thấp hơn mục tiêu.";
     vi["diag_action_system_rf_path_weak"] = "Kiểm tra anten, cáp/đầu nối RF, nguồn cấp cho anten tích cực, mạch phối hợp trở kháng RF, sơ đồ layout mạch RF, hoặc so sánh với thiết bị chuẩn Golden Device.";
+
+    // Fuzzy logic translations (Vietnamese)
+    vi["fuzzy_diag_header"] = "--- Chẩn đoán Logic Mờ ---";
+    vi["fuzzy_antenna_health"] = "Sức khỏe Anten: %1";
+    vi["fuzzy_position_quality"] = "Chất lượng định vị: %1";
+    vi["fuzzy_external_interf"] = "Nhiễu ngoại vi: %1";
+    vi["fuzzy_hint"] = "Gợi ý: %1";
+    vi["fuzzy_val_good"] = "Tốt";
+    vi["fuzzy_val_suspect"] = "Nghi ngờ";
+    vi["fuzzy_val_fault"] = "Lỗi";
+    vi["fuzzy_val_poor"] = "Kém";
+    vi["fuzzy_val_marginal"] = "Trung bình";
+    vi["fuzzy_val_severe"] = "Nghiêm trọng";
+    vi["fuzzy_val_moderate"] = "Trung bình";
+    vi["fuzzy_val_none"] = "Không";
+    vi["fuzzy_val_indeterminate"] = "Không xác định";
+    vi["fuzzy_val_masked"] = "Không xác định (bị che bởi nhiễu)";
+    vi["fuzzy_val_na_dummy"] = "N/A (Không tải giả)";
+    vi["fuzzy_hint_turn_off"] = "Tắt nguồn nhiễu (sạc tẩu/dashcam) rồi đo lại.";
 
     vi["diag_cause_high_elevation_weak"] = "Tín hiệu góc ngẩng cao yếu [HIGH_ELEVATION_SIGNAL_WEAK]";
     vi["diag_evidence_high_elevation_weak"] = "Cường độ C/N0 trung vị của các vệ tinh góc cao >= 60° rất yếu, chỉ đạt %1 dB-Hz, thấp hơn đáng kể so với ngưỡng kỳ vọng của profile hiện tại.";

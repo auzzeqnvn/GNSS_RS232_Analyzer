@@ -31,7 +31,6 @@ void SettingsTab::setupUI() {
     QFormLayout* serialLay = new QFormLayout(m_grpSerial);
     serialLay->setSpacing(8);
 
-    m_portCombo = new QComboBox(this);
     m_baudCombo = new QComboBox(this);
     m_baudCombo->addItems({"9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"});
     m_dataCombo = new QComboBox(this);
@@ -43,14 +42,12 @@ void SettingsTab::setupUI() {
     m_flowCombo = new QComboBox(this);
     m_flowCombo->addItems({"None", "Hardware", "Software"});
 
-    m_lblPortTag = new QLabel(this);
     m_lblBaudTag = new QLabel(this);
     m_lblDataTag = new QLabel(this);
     m_lblParityTag = new QLabel(this);
     m_lblStopTag = new QLabel(this);
     m_lblFlowTag = new QLabel(this);
 
-    serialLay->addRow(m_lblPortTag, m_portCombo);
     serialLay->addRow(m_lblBaudTag, m_baudCombo);
     serialLay->addRow(m_lblDataTag, m_dataCombo);
     serialLay->addRow(m_lblParityTag, m_parityCombo);
@@ -246,15 +243,7 @@ void SettingsTab::setupUI() {
 }
 
 void SettingsTab::loadSettings() {
-    // Populate COM ports list
-    m_portCombo->clear();
-    m_portCombo->addItems(Serial::SerialPortManager::instance().availablePorts());
-
     const auto& s = Config::ConfigManager::instance().settings();
-
-    // Serial COM Port mapping selection
-    int idx = m_portCombo->findText(s.serial.portName);
-    if (idx != -1) m_portCombo->setCurrentIndex(idx);
     
     m_baudCombo->setCurrentText(QString::number(s.serial.baudRate));
     m_dataCombo->setCurrentText(QString::number(s.serial.dataBits));
@@ -335,7 +324,6 @@ void SettingsTab::handleSaveClicked() {
     Config::AppSettings activeSettings = Config::ConfigManager::instance().settings();
 
     // Build Serial Settings
-    activeSettings.serial.portName = m_portCombo->currentText();
     activeSettings.serial.baudRate = m_baudCombo->currentText().toInt();
     activeSettings.serial.dataBits = m_dataCombo->currentText().toInt();
     activeSettings.serial.parity = m_parityCombo->currentText();
@@ -396,7 +384,6 @@ void SettingsTab::retranslateUi() {
     const auto& tm = TranslationManager::instance();
 
     m_grpSerial->setTitle(tm.translate("serial_params"));
-    m_lblPortTag->setText(tm.translate("lbl_com_port"));
     m_lblBaudTag->setText(tm.translate("lbl_baudrate"));
     m_lblDataTag->setText(tm.translate("lbl_data_bits"));
     m_lblParityTag->setText(tm.translate("lbl_parity_link"));

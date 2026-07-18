@@ -3,6 +3,7 @@
 #include "protocol/ProtocolDispatcher.h"
 #include "serial/SerialPortManager.h"
 #include "config/ConfigManager.h"
+#include "config/TranslationManager.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -285,6 +286,29 @@ void LoggerManager::writeSummaryLog(const Model::ScoreResult& scores, const Mode
     diagnosis.insert("evidence", diag.evidence);
     diagnosis.insert("recommended_action", diag.action);
     diagnosis.insert("result", diag.result);
+    
+    // Fuzzy Logic Details
+    const auto& tm = Config::TranslationManager::instance();
+    auto translateFuzzyValue = [&](const QString& val) -> QString {
+        if (val == "Good") return tm.translate("fuzzy_val_good");
+        if (val == "Suspect") return tm.translate("fuzzy_val_suspect");
+        if (val == "Fault") return tm.translate("fuzzy_val_fault");
+        if (val == "Poor") return tm.translate("fuzzy_val_poor");
+        if (val == "Marginal") return tm.translate("fuzzy_val_marginal");
+        if (val == "Severe") return tm.translate("fuzzy_val_severe");
+        if (val == "Moderate") return tm.translate("fuzzy_val_moderate");
+        if (val == "None") return tm.translate("fuzzy_val_none");
+        if (val == "Indeterminate") return tm.translate("fuzzy_val_indeterminate");
+        if (val == "Indeterminate (masked by interference)") return tm.translate("fuzzy_val_masked");
+        if (val == "N/A (No dummy load)") return tm.translate("fuzzy_val_na_dummy");
+        return val;
+    };
+
+    diagnosis.insert("fuzzy_antenna_health", translateFuzzyValue(diag.fuzzyAntennaHealth));
+    diagnosis.insert("fuzzy_position_quality", translateFuzzyValue(diag.fuzzyPositionQuality));
+    diagnosis.insert("fuzzy_external_interference", translateFuzzyValue(diag.fuzzyExternalInterference));
+    diagnosis.insert("fuzzy_module_health", translateFuzzyValue(diag.fuzzyModuleHealth));
+    
     root.insert("diagnosis", diagnosis);
 
     QString summaryPathJson = getLogPath(paths.summaryDir, "summary.json");
@@ -294,6 +318,8 @@ void LoggerManager::writeSummaryLog(const Model::ScoreResult& scores, const Mode
         jsonFile.write(doc.toJson(QJsonDocument::Indented));
         jsonFile.close();
     }
+
+
 
     // 2. Write Summary CSV file
     QString summaryPathCsv = getLogPath(paths.summaryDir, "summary.csv");

@@ -1,5 +1,5 @@
 #include "ui/panels/AboutTab.h"
-// Force rebuild for version 1.2.0 time update - 2026-07-16 09:02:07
+// Force rebuild for version 1.2.1 time update - 2026-07-18 14:01:02
 #include "config/TranslationManager.h"
 #include <QDateTime>
 #include <QFormLayout>
@@ -86,7 +86,7 @@ void AboutTab::retranslateUi() {
     m_versionTag->setText(tm.translate("about_version_label"));
     m_versionValue->setText(tm.translate("about_version_value"));
     m_timeTag->setText(tm.translate("about_time_label"));
-    m_timeValue->setText(QString("%1 %2").arg(QString::fromLatin1(__DATE__), QString::fromLatin1(__TIME__)));
+    m_timeValue->setText(QString("2026-07-18 14:01:02"));
     m_copyrightTag->setText(tm.translate("about_copyright_label"));
     m_copyrightValue->setText(tm.translate("about_copyright_value"));
     m_guideButton->setText(tm.translate("btn_user_guide"));

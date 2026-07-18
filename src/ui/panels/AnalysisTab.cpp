@@ -290,6 +290,7 @@ void AnalysisTab::setupUI() {
     m_windowTable->setColumnCount(9);
     m_windowTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_windowTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_windowTable->verticalHeader()->setVisible(false);
     winLay->addWidget(m_windowTable);
 
     rightCol->addWidget(m_winBox, 3);
@@ -303,6 +304,7 @@ void AnalysisTab::setupUI() {
     m_eventTable->setColumnCount(4);
     m_eventTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_eventTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_eventTable->verticalHeader()->setVisible(false);
     evLay->addWidget(m_eventTable);
 
     rightCol->addWidget(m_evBox, 2);

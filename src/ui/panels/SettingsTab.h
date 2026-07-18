@@ -35,7 +35,6 @@ private slots:
 
 private:
     // Serial Controls
-    QComboBox* m_portCombo = nullptr;
     QComboBox* m_baudCombo = nullptr;
     QComboBox* m_dataCombo = nullptr;
     QComboBox* m_parityCombo = nullptr;
@@ -71,7 +70,6 @@ private:
     QComboBox* m_langCombo = nullptr;
 
     // Tag Labels
-    QLabel* m_lblPortTag = nullptr;
     QLabel* m_lblBaudTag = nullptr;
     QLabel* m_lblDataTag = nullptr;
     QLabel* m_lblParityTag = nullptr;

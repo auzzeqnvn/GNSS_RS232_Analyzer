@@ -137,9 +137,6 @@ void DashboardTab::setupUI() {
     connLayout->setSpacing(6);
 
     m_portCombo = new QComboBox(this);
-    m_baudCombo = new QComboBox(this);
-    m_baudCombo->addItems({"9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"});
-    m_baudCombo->setCurrentText("115200");
 
     m_profileCombo = new QComboBox(this);
     m_durationCombo = new QComboBox(this);
@@ -205,13 +202,11 @@ void DashboardTab::setupUI() {
     m_btnAbort->setEnabled(false);
 
     m_lblComPortTag = new QLabel(this);
-    m_lblBaudrateTag = new QLabel(this);
     m_lblProfileTag = new QLabel(this);
     m_lblDurationTag = new QLabel(this);
     m_lblWeatherTag = new QLabel(this);
 
     connLayout->addRow(m_lblComPortTag, m_portCombo);
-    connLayout->addRow(m_lblBaudrateTag, m_baudCombo);
     connLayout->addRow(m_lblProfileTag, m_profileCombo);
     connLayout->addRow(m_lblDurationTag, m_durationCombo);
     connLayout->addRow(m_lblWeatherTag, m_weatherCombo);
@@ -446,7 +441,6 @@ void DashboardTab::retranslateUi() {
 
     m_connBox->setTitle(tm.translate("conn_control"));
     m_lblComPortTag->setText(tm.translate("lbl_connect_port"));
-    m_lblBaudrateTag->setText(tm.translate("lbl_baudrate"));
     m_lblProfileTag->setText(tm.translate("lbl_profile"));
     m_lblDurationTag->setText(tm.translate("lbl_duration"));
     m_lblWeatherTag->setText(tm.translate("lbl_weather"));
@@ -560,11 +554,10 @@ void DashboardTab::handleConnectClicked() {
         Serial::SerialPortManager::instance().disconnectPort();
     } else {
         // Connect
+        const auto& s = Config::ConfigManager::instance().settings();
         Config::SerialConfig serialCfg;
         serialCfg.portName = m_portCombo->currentText();
-        serialCfg.baudRate = m_baudCombo->currentText().toInt();
-
-        const auto& s = Config::ConfigManager::instance().settings();
+        serialCfg.baudRate = s.serial.baudRate;
         serialCfg.dataBits = s.serial.dataBits;
         serialCfg.parity = s.serial.parity;
         serialCfg.stopBits = s.serial.stopBits;
@@ -644,10 +637,10 @@ void DashboardTab::handleProfileChanged(int index) {
 void DashboardTab::handleGetDeviceInfoClicked() {
     // If not connected, connect first
     if (!Serial::SerialPortManager::instance().isConnected()) {
+        const auto& s = Config::ConfigManager::instance().settings();
         Config::SerialConfig serialCfg;
         serialCfg.portName = m_portCombo->currentText();
-        serialCfg.baudRate = m_baudCombo->currentText().toInt();
-        const auto& s = Config::ConfigManager::instance().settings();
+        serialCfg.baudRate = s.serial.baudRate;
         serialCfg.dataBits = s.serial.dataBits;
         serialCfg.parity = s.serial.parity;
         serialCfg.stopBits = s.serial.stopBits;
@@ -715,7 +708,6 @@ void DashboardTab::updateControlsState() {
     m_btnAbort->setEnabled(running);
     
     m_portCombo->setEnabled(!connected && !running);
-    m_baudCombo->setEnabled(!connected && !running);
     m_profileCombo->setEnabled(!running);
     m_durationCombo->setEnabled(!running);
     m_staticCheck->setEnabled(!running);

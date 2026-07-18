@@ -1,6 +1,6 @@
 # GNSS RS232 Quality Analyzer
 
-**Version 1.2.0** — Desktop application (C++20 / Qt 5) for automated GNSS signal quality testing and analysis in manufacturing/QC environments.
+**Version 1.2.1** — Desktop application (C++20 / Qt 5) for automated GNSS signal quality testing and analysis in manufacturing/QC environments.
 
 ---
 
@@ -310,6 +310,19 @@ Rule-based diagnosis applied once after test completion. Rules are evaluated in 
 | >= 70 | FAIR |
 | >= 50 | POOR |
 | < 50 | FAIL |
+
+#### Fuzzy Logic Diagnosis Engine (`FuzzyEngine`)
+
+In addition to the deterministic rules, a multi-variable fuzzy inference engine (`src/diagnosis/FuzzyEngine.h/.cpp`) evaluates components using membership functions defined in `fuzzy.json`:
+
+- **Antenna Health**: Combines AGC deviation and CW jamming level to evaluate `Good`, `Suspect`, or `Fault`.
+- **Position Quality**: Combines high-elevation C/N0 median values and HDOP to evaluate `Good`, `Medium`, or `Poor`.
+- **External Interference**: Evaluates CW jamming and noise levels to detect `None`, `Moderate`, or `Severe` interference.
+- **Module Health**: Evaluates if the receiver module is functional (`Good`, `Suspect`, or `Fault`) based on serial responses and NMEA telemetry streams.
+
+**Jamming Gating**: If **External Interference** is evaluated as `Severe`, the Antenna Health and Position Quality assessments are set to `Indeterminate (masked by interference)` to avoid false positive diagnostic reports.
+
+Fuzzy outputs are dynamically translated using the selected language (English or Vietnamese) and saved as structured fields inside the dynamic session summary JSON logs.
 
 ---
 

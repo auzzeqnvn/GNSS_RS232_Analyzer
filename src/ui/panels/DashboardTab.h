@@ -53,7 +53,6 @@ private slots:
 private:
     // COM controls
     QComboBox* m_portCombo = nullptr;
-    QComboBox* m_baudCombo = nullptr;
     QComboBox* m_profileCombo = nullptr;
     QComboBox* m_durationCombo = nullptr;
     QComboBox* m_weatherCombo = nullptr;
@@ -107,7 +106,6 @@ private:
 
     // Tag Labels for translation
     QLabel* m_lblComPortTag = nullptr;
-    QLabel* m_lblBaudrateTag = nullptr;
     QLabel* m_lblProfileTag = nullptr;
     QLabel* m_lblDurationTag = nullptr;
     QLabel* m_lblWeatherTag = nullptr;
